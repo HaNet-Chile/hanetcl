@@ -7,6 +7,7 @@ import { SettingsGroup, SettingsLinkRow, SettingsNote, SettingsToggleRow } from 
 import { ThemedText } from '@/components/themed-text';
 import { HanetAvatar } from '@/components/ui/hanet-avatar';
 import { APP_RELEASE_STAGE, APP_VERSION, APP_VERSION_LABEL } from '@/constants/app-version';
+import { TERMS_URL } from '@/constants/web-hosts';
 import { AppColors, AppPressed, AppRadii, AppSpacing, AppType } from '@/constants/design-tokens';
 import { APP_ICONS, canChangeAppIcon, currentAppIcon, setAppIcon } from '@/services/app-icon';
 import type { AppIconId } from '@/services/app-icon';
@@ -21,6 +22,7 @@ import { canOpenNotificationSettings, enablePush, openNotificationSettings, push
 import type { PushPermission } from '@/services/push-service';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import * as WebBrowser from 'expo-web-browser';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
@@ -216,6 +218,7 @@ export default function SettingsScreen() {
           onChange={on => void chooseWhatsNew(on)}
         />
         <SettingsLinkRow icon="mail-outline" label={t('settings.contacto')} hint={CONTACT} onPress={() => void Linking.openURL(`mailto:${CONTACT}`)} />
+        <SettingsLinkRow icon="shield-checkmark-outline" label={t('settings.terminosYPrivacidad')} onPress={() => void WebBrowser.openBrowserAsync(TERMS_URL)} />
         <SettingsLinkRow icon="document-text-outline" label={t('licenses.licenciasDeCodigoAbierto')} onPress={() => router.push('/licenses')} />
       </SettingsGroup>
 
