@@ -10,7 +10,7 @@ import { FrostedScreen, withTopInset } from '@/components/ui/frosted-screen';
 import { useWide, widePageStyle } from '@/components/ui/wide-page';
 import { monthsShort, t } from '@/i18n';
 
-// Every PR adds its release on top (scripts/version.js keeps it in step with app.json).
+// Each merged PR's note (changelog.d/) becomes a release on top (scripts/version.js release).
 type Release = (typeof CHANGELOG.releases)[number];
 
 const MONTHS = monthsShort();
