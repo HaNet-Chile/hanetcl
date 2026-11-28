@@ -1,7 +1,7 @@
 {
   "releases": [
     {
-      "version": "0.19.1-beta",
+      "version": "0.19.4-beta",
       "date": "2026-11-28",
       "title": "Términos 0.2",
       "items": [
@@ -11,6 +11,40 @@
       ],
       "highlights": [
         "Actualizamos los Términos y Condiciones: ahora están en Configuraciones → Acerca de HaNet."
+      ]
+    },
+    {
+      "version": "0.19.3-beta",
+      "date": "2026-11-28",
+      "title": "",
+      "items": [
+        "El Calendar de cada curso ahora es solo de tu institución: si otra institución tiene un curso con el mismo nombre, cada una ve y edita el suyo.",
+        "Si te suscribiste al Calendar desde tu app de calendario, el link de antes sigue funcionando. Los links nuevos incluyen tu institución."
+      ],
+      "highlights": [
+        "El Calendar de tu curso ahora es solo de tu institución."
+      ]
+    },
+    {
+      "version": "0.19.2-beta",
+      "date": "2026-11-28",
+      "title": "",
+      "items": [
+        "Si tu institución deja de usar HaNet, tu HaNet ID sigue siendo tuyo: te avisamos en Notificaciones y puedes unirte a otra institución con su código."
+      ],
+      "highlights": [
+        "Si tu institución deja de usar HaNet, tu HaNet ID sigue siendo tuyo."
+      ]
+    },
+    {
+      "version": "0.19.1-beta",
+      "date": "2026-11-28",
+      "title": "",
+      "items": [
+        "Las imágenes para redes y el PDF de inscripción del panel web ahora llevan el escudo del liceo."
+      ],
+      "highlights": [
+        "Las imágenes para redes del panel llevan el escudo del liceo."
       ]
     },
     {

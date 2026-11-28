@@ -11,6 +11,13 @@ name: Deploy Firebase
 #   firebase-deploy-panel-1               → builds HaNet-Chile/panel (main, or the
 #                                           `panel_ref` input) and publishes it to the
 #                                           hanet-panel site, creating the site if missing
+#   firebase-deploy-cors-1                → applies storage-cors.json to the Storage bucket
+#                                           (lets the panel and the web app read files with
+#                                           fetch, e.g. the shield for the promo images and PDF)
+#   firebase-deploy-calendars-1           → copies the course Calendars to their names by
+#                                           institution (functions/migrations/course-calendars.js),
+#                                           before and again after anything else in the same run.
+#                                           Safe to repeat: it never overwrites.
 # By hand, "functions:nombreA,functions:nombreB" publishes only those functions
 # (nothing else is touched or deleted).
 on:
@@ -20,7 +27,7 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: "Qué publicar (functions, functions:nombre, storage, firestore, hosting, web, panel; separados por coma). Vacío = todo."
+        description: "Qué publicar (functions, functions:nombre, storage, firestore, hosting, web, panel, cors, calendars; separados por coma). Vacío = todo."
         required: false
         default: "functions,storage"
       panel_ref:
@@ -74,26 +81,32 @@ jobs:
           only=""
           web=false
           panel=false
+          cors=false
+          calendars=false
           for part in $parts; do
             case "$part" in
               functions|storage|firestore) only="${only:+$only,}$part" ;;
               functions:*) only="${only:+$only,}$part" ;;
               panel) panel=true ;;
+              cors) cors=true ;;
+              calendars) calendars=true ;;
               hosting) only="${only:+$only,}hosting:hanet-edu" ;;
               web) only="${only:+$only,}hosting:hanet-app" ; web=true ;;
               all) only="" ; web=true ; break ;;
             esac
           done
           # Nothing named (or "all") deploys everything, the web app included,
-          # unless the only thing named is the panel.
+          # unless the only things named are the panel or the bucket's CORS.
           main=true
-          if [ -z "$only" ] && [ "$panel" = "true" ] && [ "$web" = "false" ]; then main=false; fi
+          if [ -z "$only" ] && [ "$web" = "false" ] && { [ "$panel" = "true" ] || [ "$cors" = "true" ] || [ "$calendars" = "true" ]; }; then main=false; fi
           [ -z "$only" ] && [ "$main" = "true" ] && web=true
           echo "only=${only}" >> "$GITHUB_OUTPUT"
           echo "web=${web}" >> "$GITHUB_OUTPUT"
           echo "main=${main}" >> "$GITHUB_OUTPUT"
           echo "panel=${panel}" >> "$GITHUB_OUTPUT"
-          echo "Publicando: $([ "$main" = "true" ] && echo "${only:-todo}") $([ "$panel" = "true" ] && echo "panel")"
+          echo "cors=${cors}" >> "$GITHUB_OUTPUT"
+          echo "calendars=${calendars}" >> "$GITHUB_OUTPUT"
+          echo "Publicando: $([ "$main" = "true" ] && echo "${only:-todo}") $([ "$panel" = "true" ] && echo "panel") $([ "$cors" = "true" ] && echo "cors") $([ "$calendars" = "true" ] && echo "calendars")"
 
       - name: Install app dependencies
         if: steps.target.outputs.web == 'true'
@@ -108,6 +121,22 @@ jobs:
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
 
+      - name: Set up gcloud
+        if: steps.target.outputs.cors == 'true'
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Apply the Storage CORS
+        if: steps.target.outputs.cors == 'true'
+        run: |
+          gcloud storage buckets update gs://hanet-edu.firebasestorage.app --cors-file=storage-cors.json --project hanet-edu
+          gcloud storage buckets describe gs://hanet-edu.firebasestorage.app --format="default(cors_config)"
+
+      # Copies first, so the new rules and app find the events already there,
+      # and again after the deploy for anything an older app wrote meanwhile.
+      - name: Migrate the course Calendars
+        if: steps.target.outputs.calendars == 'true'
+        run: node functions/migrations/course-calendars.js --write
+
       - name: Deploy
         if: steps.target.outputs.main == 'true'
         env:
@@ -116,6 +145,10 @@ jobs:
           args="--project hanet-edu --non-interactive --force"
           if [ -n "$ONLY" ]; then args="$args --only $ONLY"; fi
           npx --yes firebase-tools@15 deploy $args
+
+      - name: Migrate the course Calendars again
+        if: steps.target.outputs.calendars == 'true' && steps.target.outputs.main == 'true'
+        run: node functions/migrations/course-calendars.js --write
 
       - name: Check out the panel
         if: steps.target.outputs.panel == 'true'

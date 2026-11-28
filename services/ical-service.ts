@@ -2,6 +2,7 @@ import { collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, updateDoc
 import type { DocumentData } from 'firebase/firestore';
 import { cached, putCached, restoreCached } from './cache';
 import { calendarDb } from './firebase';
+import { courseCalendarPath } from './auth-service';
 import { capitalize, months, t } from '@/i18n';
 
 export interface CalendarEvent {
@@ -114,7 +115,7 @@ export async function findKeptCalendarEvent(eventId: string): Promise<CalendarEv
 // Throws on failure: an empty list means the course really has no events.
 export async function fetchCalendarEvents(courseId: string): Promise<CalendarEvent[]> {
   const stored = await cached<StoredCalendarEvent[]>(`calendar:${courseId}`, async () => {
-    const snapshot = await getDocs(collection(calendarDb, `HNC-LCH.${courseId}`));
+    const snapshot = await getDocs(collection(calendarDb, await courseCalendarPath(courseId)));
     return snapshot.docs
       .map(eventDoc => toCalendarEvent(eventDoc.id, eventDoc.data()))
       .sort((a, b) => a.startDate.getTime() - b.startDate.getTime())
@@ -131,7 +132,7 @@ export async function restoreCalendarEvents(courseId: string): Promise<CalendarE
 }
 
 export async function fetchCalendarEvent(courseId: string, eventId: string): Promise<CalendarEvent | null> {
-  const snapshot = await getDoc(doc(calendarDb, `HNC-LCH.${courseId}`, eventId));
+  const snapshot = await getDoc(doc(calendarDb, await courseCalendarPath(courseId), eventId));
   if (!snapshot.exists()) return null;
 
   const event = toCalendarEvent(snapshot.id, snapshot.data());
@@ -142,7 +143,7 @@ export async function fetchCalendarEvent(courseId: string, eventId: string): Pro
 /** Moves the event to a new start, keeping its duration. */
 export async function rescheduleCalendarEvent(courseId: string, event: CalendarEvent, startDate: Date): Promise<CalendarEvent | null> {
   const duration = event.endDate.getTime() - event.startDate.getTime();
-  await updateDoc(doc(calendarDb, `HNC-LCH.${courseId}`, event.id), {
+  await updateDoc(doc(calendarDb, await courseCalendarPath(courseId), event.id), {
     startDate,
     endDate: new Date(startDate.getTime() + duration),
     updatedAt: serverTimestamp(),
@@ -151,7 +152,7 @@ export async function rescheduleCalendarEvent(courseId: string, event: CalendarE
 }
 
 export async function setCalendarEventCancelled(courseId: string, eventId: string, cancelled: boolean): Promise<CalendarEvent | null> {
-  await updateDoc(doc(calendarDb, `HNC-LCH.${courseId}`, eventId), {
+  await updateDoc(doc(calendarDb, await courseCalendarPath(courseId), eventId), {
     cancelled,
     updatedAt: serverTimestamp(),
   });
@@ -159,7 +160,7 @@ export async function setCalendarEventCancelled(courseId: string, eventId: strin
 }
 
 export async function deleteCalendarEvent(courseId: string, eventId: string): Promise<void> {
-  await deleteDoc(doc(calendarDb, `HNC-LCH.${courseId}`, eventId));
+  await deleteDoc(doc(calendarDb, await courseCalendarPath(courseId), eventId));
   loadedEvents.delete(eventId);
 }
 

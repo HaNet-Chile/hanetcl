@@ -68,6 +68,8 @@ function closureOf(data) {
     from: millisOf(data.from),
     until: millisOf(data.until),
     teachers: data.teachers === true,
+    // In the trash (institution-delete.js): only HNT gets in, not even its Admin.
+    deleted: data.deleted === true,
     name: typeof data.name === "string" ? data.name : null,
   };
 }
@@ -79,6 +81,7 @@ function closureActive(closure, now = Date.now()) {
 
 // Who still gets in while their liceo is closed.
 function exempt(role, closure) {
+  if (closure.deleted) return role === "HNT";
   return role === "HNT" || role === "Admin" || (role === "Profesor" && closure.teachers);
 }
 

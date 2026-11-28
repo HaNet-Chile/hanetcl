@@ -1,0 +1,15 @@
+[
+  {
+    "origin": [
+      "https://panel.hanet.muxp.art",
+      "https://app.hanet.muxp.art",
+      "https://hanet-panel.web.app",
+      "https://hanet-app.web.app",
+      "http://localhost:5173",
+      "http://localhost:8081"
+    ],
+    "method": ["GET", "HEAD"],
+    "responseHeader": ["Content-Type", "Content-Length", "Cache-Control"],
+    "maxAgeSeconds": 3600
+  }
+]

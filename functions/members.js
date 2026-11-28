@@ -265,7 +265,7 @@ function build(getAdminApp) {
       tx.delete(linkRef);
     });
 
-    await writeClaims(getAdminApp(), uid, { role: null, courseId: null });
+    await writeClaims(getAdminApp(), uid, { role: null, courseId: null, institutionId: null });
     await alertAccount(getAdminApp, uid, {
       kind: "role",
       title: "Tu cuenta se desvinculó",
@@ -282,7 +282,8 @@ function build(getAdminApp) {
     const institutionId = id(request.data?.institutionId);
     const db = identityDb(getAdminApp);
 
-    if (!institutionId || !(await db.collection("institutions").doc(institutionId).get()).exists) {
+    const institution = institutionId ? await db.collection("institutions").doc(institutionId).get() : null;
+    if (!institution?.exists || institution.get("deletion")) {
       throw new HttpsError("not-found", "No encontramos esa institución.");
     }
     const userRef = db.collection("users").doc(caller.uid);

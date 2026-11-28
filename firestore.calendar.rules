@@ -5,7 +5,11 @@ rules_version = '2';
 // ===============================================================
 //
 // Calendario por curso. Cada curso es una colección de primer nivel
-// llamada `HNC-LCH.{courseId}` (por ejemplo `HNC-LCH.2k`).
+// llamada `HNC-{institutionId}.{courseId}` (por ejemplo
+// `HNC-lch-temuco.Segundo Medio K`; functions/course-calendar.js).
+// Hasta el 2026-11-28 el nombre no tenía la institución (`HNC-LCH.{courseId}`)
+// y dos instituciones con un curso del mismo nombre compartían el Calendar;
+// esas colecciones antiguas quedan cerradas.
 //
 // Estas reglas no pueden leer `users/{uid}`, porque ese documento vive
 // en otra base (hn-enrollmentdata) y las reglas no cruzan bases. El rol
@@ -14,7 +18,7 @@ rules_version = '2';
 //   - request.auth.token.courseId: string
 // El backend es quien asigna esos claims; el cliente no puede cambiarlos.
 //
-// Documento: HNC-LCH.{courseId}/{eventId}
+// Documento: HNC-{institutionId}.{courseId}/{eventId}
 //   - title: string (1..120)
 //   - description: string (0..2000)
 //   - startDate: timestamp
@@ -39,12 +43,14 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // El usuario pertenece al curso de esta colección.
+    // El usuario pertenece al curso de esta colección, en su institución.
     function isInCourse(courseCollection) {
       return isSignedIn()
         && request.auth.token.courseId is string
         && request.auth.token.courseId.size() > 0
-        && courseCollection == 'HNC-LCH.' + request.auth.token.courseId;
+        && request.auth.token.institutionId is string
+        && request.auth.token.institutionId.size() > 0
+        && courseCollection == 'HNC-' + request.auth.token.institutionId + '.' + request.auth.token.courseId;
     }
 
     function canEditCourse(courseCollection) {

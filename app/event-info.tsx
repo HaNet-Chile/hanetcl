@@ -13,7 +13,7 @@ import { ThemedText } from '@/components/themed-text';
 import { CustomIcon } from '@/components/ui/custom-icon';
 import { HanetButton } from '@/components/ui/hanet-button';
 import { HanetDateTimePicker } from '@/components/ui/hanet-date-time-picker';
-import { EVENT_EDITOR_ROLES, describeAuthError, ensureClaims, useRole, useSession } from '@/services/auth-service';
+import { EVENT_EDITOR_ROLES, claimedInstitution, describeAuthError, ensureClaims, useRole, useSession } from '@/services/auth-service';
 import { db } from '@/services/firebase';
 import {
   deleteCalendarEvent,
@@ -46,6 +46,11 @@ const ICONS = {
 };
 
 const ICAL_HOST = 'southamerica-west1-hanet-edu.cloudfunctions.net/icalFeed';
+
+// The course's Calendar is its institution's: the link names both.
+async function feedQuery(courseId: string): Promise<string> {
+  return `?i=${encodeURIComponent(await claimedInstitution())}&courseId=${encodeURIComponent(courseId)}`;
+}
 
 type EventParams = {
   id?: string;
@@ -193,7 +198,7 @@ export default function EventInfoScreen() {
 
   const copyIcalToClipboard = async () => {
     if (!courseIdState) return;
-    await Clipboard.setStringAsync(`https://${ICAL_HOST}?courseId=${encodeURIComponent(courseIdState)}`);
+    await Clipboard.setStringAsync(`https://${ICAL_HOST}${await feedQuery(courseIdState)}`);
     setIcalModalVisible(false);
     setTimeout(() => {
       Alert.alert(t('eventInfo.linkCopiado'), t('eventInfo.pegaloEnTuAppDe'));
@@ -205,7 +210,7 @@ export default function EventInfoScreen() {
       const courseId = await getCourseId(t('eventInfo.suscribirteAlCalendarioDeTu'));
       if (!courseId) return;
 
-      const query = `?courseId=${encodeURIComponent(courseId)}`;
+      const query = await feedQuery(courseId);
       if (Platform.OS === 'android') {
         // Google Calendar only subscribes to an outside feed when cid is a webcal:// link.
         await Linking.openURL(`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(`webcal://${ICAL_HOST}${query}`)}`);

@@ -52,7 +52,7 @@ async function loadInstitution(db, uid) {
     throw new HttpsError("failed-precondition", "Primero ingresa el código de invitación de tu institución.");
   }
   const institution = await db.collection("institutions").doc(account.institutionId).get();
-  if (!institution.exists) {
+  if (!institution.exists || institution.get("deletion")) {
     throw new HttpsError("failed-precondition", "Tu institución ya no está disponible. Contacta a HaNet.");
   }
   return { account, institution };
@@ -313,10 +313,10 @@ function build(getAdminApp) {
       return created;
     });
 
-    // Role and course travel in the token; the calendar rules read them there.
+    // Role, course and institution travel in the token; the calendar rules read them there.
     const adminAuth = getAuth(adminApp);
     const current = (await adminAuth.getUser(auth.uid)).customClaims || {};
-    await adminAuth.setCustomUserClaims(auth.uid, { ...current, role: profile.role, courseId: profile.courseId });
+    await adminAuth.setCustomUserClaims(auth.uid, { ...current, role: profile.role, courseId: profile.courseId, institutionId: profile.institutionId });
 
     // Said in the notifications section only: whoever linked is right here.
     await alertAccount(getAdminApp, auth.uid, {

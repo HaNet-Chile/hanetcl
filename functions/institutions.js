@@ -4,6 +4,7 @@ const { getFirestore, FieldValue, Timestamp } = require("firebase-admin/firestor
 const WORDS = require("./wordlist");
 const { requireStaff } = require("./staff");
 const { cityById } = require("./cities");
+const { deletionOut } = require("./institution-delete");
 const { statusRef, closureOf, closureActive, resetAppStatusCache, KINDS: CLOSURE_KINDS, MESSAGE_MAX: CLOSURE_MESSAGE_MAX } = require("./app-status");
 
 // institutions/{institutionId}
@@ -13,6 +14,8 @@ const { statusRef, closureOf, closureActive, resetAppStatusCache, KINDS: CLOSURE
 //   closure: { closed, kind, message, from, until, teachers, updatedAt, updatedBy }
 //            HaNet closed for this liceo only (app-status.js has the gate)
 //   schoolYear: { start, end, secondSemester }   "YYYY-MM-DD", Chile's dates
+//   deletion: { at, purgeAt, by, previousClosure, purgingAt? }
+//            in the trash (institution-delete.js), erased at purgeAt
 // institutions/{institutionId}/roster/{rut}
 //   rut, nombres, apellidos, curso, email, updatedAt, linkedUid?
 //
@@ -191,7 +194,7 @@ function build(getAdminApp) {
       .limit(1)
       .get();
 
-    if (match.empty) {
+    if (match.empty || match.docs[0].get("deletion")) {
       throw new HttpsError("not-found", "Ese código no coincide con ninguna institución. Revisa las palabras y su orden.");
     }
 
@@ -212,12 +215,16 @@ function build(getAdminApp) {
   // ── HaNet team (role HNT) ─────────────────────────────────────────────────
 
   // HNT: every institution. Admin: only their own (the Administración area).
+  // The ones in the trash only for HNT, and only when asked (the web panel's
+  // Papelera): the app's Panel HNT doesn't know about them.
   const adminListInstitutions = onCall(async (request) => {
     const staff = await requireStaff(getAdminApp, request, ["Admin"]);
     const db = identityDb(getAdminApp);
-    const docs = staff.hnt
+    const withDeleted = staff.hnt && request.data?.includeDeleted === true;
+    const docs = (staff.hnt
       ? (await db.collection("institutions").get()).docs
-      : [await db.collection("institutions").doc(staff.institutionId).get()].filter(doc => doc.exists);
+      : [await db.collection("institutions").doc(staff.institutionId).get()].filter(doc => doc.exists))
+      .filter(doc => withDeleted || !doc.get("deletion"));
 
     const institutions = await Promise.all(docs.map(async (doc) => {
       const data = doc.data();
@@ -235,6 +242,7 @@ function build(getAdminApp) {
         modules: Array.isArray(data.modules) ? data.modules.filter(module => MODULES.includes(module)) : null,
         closure: closureOut(data),
         schoolYear: schoolYearOf(data),
+        deletion: deletionOut(data),
       };
     }));
 
@@ -425,6 +433,8 @@ function build(getAdminApp) {
     const ref = db.collection("institutions").doc(institutionId);
     const snapshot = institutionId ? await ref.get() : null;
     if (!snapshot?.exists) throw new HttpsError("not-found", "No encontramos esa institución.");
+    // In the trash it stays closed: restoring it brings back the closure it had.
+    if (snapshot.get("deletion")) throw new HttpsError("failed-precondition", "Esa institución está en la papelera. Restáurala primero.");
 
     const batch = db.batch();
     if (!data.closed) {
