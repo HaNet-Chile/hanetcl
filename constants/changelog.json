@@ -1,6 +1,14 @@
 {
   "releases": [
     {
+      "version": "0.19.5-beta",
+      "date": "2026-11-28",
+      "title": "",
+      "items": [
+        "Cambiamos cómo se numeran las versiones por dentro, para poder publicar mejoras más seguido."
+      ]
+    },
+    {
       "version": "0.19.4-beta",
       "date": "2026-11-28",
       "title": "Términos 0.2",

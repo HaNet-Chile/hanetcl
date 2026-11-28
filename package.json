@@ -1,7 +1,7 @@
 {
   "name": "hanetcl",
   "main": "index",
-  "version": "0.19.4-beta",
+  "version": "0.19.5-beta",
   "scripts": {
     "start": "expo start",
     "reset-project": "node ./scripts/reset-project.js",
