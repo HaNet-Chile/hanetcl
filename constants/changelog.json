@@ -1,6 +1,17 @@
 {
   "releases": [
     {
+      "version": "0.19.1-beta",
+      "date": "2026-11-28",
+      "title": "",
+      "items": [
+        "Las imágenes para redes y el PDF de inscripción del panel web ahora llevan el escudo del liceo."
+      ],
+      "highlights": [
+        "Las imágenes para redes del panel llevan el escudo del liceo."
+      ]
+    },
+    {
       "version": "0.19.0-beta",
       "date": "2026-11-28",
       "title": "Entrar con Google",
