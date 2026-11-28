@@ -7,7 +7,10 @@ const { RESEND_API_KEY, sendEmail, verificationCodeEmail } = require("./email");
 
 const TREATMENTS = ["ella", "el", "neutro"];
 // Keep in step with the version line of docs/legal/terminos-y-condiciones.md.
-const TERMS_VERSION = "beta-0.1";
+const TERMS_VERSION = "beta-0.2";
+// Ages asked when the HaNet ID is made (terms 0.2): under 14 needs a parent's
+// or legal guardian's authorization, which the person confirms.
+const AGE_GROUPS = ["14+", "under14"];
 const USERNAME_PATTERN = /^[a-z0-9._]{3,24}$/;
 
 const CODE_MINUTES = 15;
@@ -50,6 +53,14 @@ function build(getAdminApp) {
     if (data.acceptedTerms !== true) {
       throw new HttpsError("failed-precondition", "Debes aceptar los Términos y Condiciones.");
     }
+    // Apps older than terms 0.2 send no age: they accepted the 0.1 terms.
+    const ageGroup = AGE_GROUPS.includes(data.ageGroup) ? data.ageGroup : null;
+    if (data.ageGroup !== undefined && !ageGroup) {
+      throw new HttpsError("invalid-argument", "Dinos si tienes 14 años o más.");
+    }
+    if (ageGroup === "under14" && data.guardianAuthorized !== true) {
+      throw new HttpsError("failed-precondition", "Para usar HaNet con menos de 14 años necesitas la autorización de tu madre, padre o representante.");
+    }
 
     const adminApp = getAdminApp();
     const db = identityDb(adminApp);
@@ -75,7 +86,9 @@ function build(getAdminApp) {
         username,
         treatment,
         termsAcceptedAt: FieldValue.serverTimestamp(),
-        termsVersion: TERMS_VERSION,
+        termsVersion: ageGroup ? TERMS_VERSION : "beta-0.1",
+        ...(ageGroup ? { ageGroup } : {}),
+        ...(ageGroup === "under14" ? { guardianAuthorizedAt: FieldValue.serverTimestamp() } : {}),
         createdAt: FieldValue.serverTimestamp(),
       }, { merge: true });
     });

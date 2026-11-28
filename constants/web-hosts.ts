@@ -5,6 +5,9 @@
 //   app.hanet.muxp.art  site hanet-app: the web app
 export const APP_HOST = 'app.hanet.muxp.art';
 
+// The terms, with the privacy policy inside (docs/legal/terminos-y-condiciones.md).
+export const TERMS_URL = 'https://id.hanet.muxp.art/terminos';
+
 // The web app's old addresses: there HaNet only shows MovedScreen
 // (components/errors/AppErrorScreens.tsx), which sends people to APP_HOST.
 export const OLD_APP_HOSTS = ['hanet-app.web.app', 'hanet-app.firebaseapp.com'];

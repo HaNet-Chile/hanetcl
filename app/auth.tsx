@@ -15,10 +15,11 @@ import {
   useSession,
 } from '@/services/auth-service';
 import { GoogleCancelled, continueWithGoogle, forgetPendingGoogle, googleAccountOf, pendingGoogleEmail } from '@/services/google-sign-in';
-import type { Treatment } from '@/services/auth-service';
+import type { AgeGroup, Treatment } from '@/services/auth-service';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
+import { TERMS_URL } from '@/constants/web-hosts';
 import React, { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View, type TextInputInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -39,7 +40,6 @@ const ICONS = {
   google: require('@/assets/icons/auth/google-circle.svg'),
 };
 
-const TERMS_URL = 'https://id.hanet.muxp.art/terminos';
 
 // 'profile': signed in (with Google) but without a HaNet ID yet.
 type Mode = 'login' | 'signup' | 'profile';
@@ -62,6 +62,9 @@ export default function AuthScreen() {
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [treatment, setTreatment] = useState<Treatment>('neutro');
   const [acceptedTerms, setAcceptedTerms] = useState(false);
+  // Nothing picked until the person answers: the age is never assumed.
+  const [ageGroup, setAgeGroup] = useState<AgeGroup | ''>('');
+  const [guardianAuthorized, setGuardianAuthorized] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
@@ -169,6 +172,15 @@ export default function AuthScreen() {
     }
   };
 
+  // Terms 0.2: the age comes first, then (under 14) the parent's
+  // authorization, then the terms themselves.
+  const checkConsent = () => {
+    if (!ageGroup) return t('auth.dinosSiTienes14AnosOMas');
+    if (ageGroup === 'under14' && !guardianAuthorized) return t('auth.necesitasLaAutorizacionDeTuApoderado');
+    if (!acceptedTerms) return t('auth.debesAceptarLosTerminosY');
+    return null;
+  };
+
   const handleSignUp = async () => {
     setError(null);
     setNotice(null);
@@ -183,8 +195,9 @@ export default function AuthScreen() {
       );
       return;
     }
-    if (!acceptedTerms) {
-      setError(t('auth.debesAceptarLosTerminosY'));
+    const consentError = checkConsent();
+    if (consentError || !ageGroup) {
+      setError(consentError);
       return;
     }
 
@@ -196,6 +209,8 @@ export default function AuthScreen() {
         username: cleanUsername,
         treatment,
         acceptedTerms,
+        ageGroup,
+        guardianAuthorized: ageGroup === 'under14' && guardianAuthorized,
       });
       router.replace('/verify-email');
     } catch (signUpError) {
@@ -237,8 +252,9 @@ export default function AuthScreen() {
       setError(invalid.fullName ? t('auth.escribeTusNombresYApellidos') : t('auth.elHanetIdDebeTener'));
       return;
     }
-    if (!acceptedTerms) {
-      setError(t('auth.debesAceptarLosTerminosY'));
+    const consentError = checkConsent();
+    if (consentError || !ageGroup) {
+      setError(consentError);
       return;
     }
     if (!user) return;
@@ -246,7 +262,14 @@ export default function AuthScreen() {
     setLoading(true);
     submitting.current = true;
     try {
-      await completeProfile({ fullName: fullName.trim(), username: cleanUsername, treatment, acceptedTerms });
+      await completeProfile({
+        fullName: fullName.trim(),
+        username: cleanUsername,
+        treatment,
+        acceptedTerms,
+        ageGroup,
+        guardianAuthorized: ageGroup === 'under14' && guardianAuthorized,
+      });
       router.replace(routeForStep(await getOnboardingStep(user).catch(() => 'join-beta' as const)));
     } catch (profileError) {
       setError(describeAuthError(profileError, t('auth.noPudimosCrearTuCuenta')));
@@ -449,6 +472,37 @@ export default function AuthScreen() {
                     ]}
                   />
                 </View>
+
+                <View>
+                  <ThemedText style={styles.sectionLabel}>{t('auth.tienes14AnosOMas')}</ThemedText>
+                  <HanetSegmented<AgeGroup | ''>
+                    tall
+                    accessibilityLabel={t('auth.tienes14AnosOMas')}
+                    value={ageGroup}
+                    onChange={setAgeGroup}
+                    options={[
+                      { value: '14+', label: t('auth.si14OMas'), accessibilityLabel: t('auth.tengo14AnosOMas') },
+                      { value: 'under14', label: t('auth.menosDe14'), accessibilityLabel: t('auth.tengoMenosDe14Anos') },
+                    ]}
+                  />
+                </View>
+
+                {ageGroup === 'under14' && (
+                  <Animated.View key="guardian" entering={appear} exiting={vanish}>
+                    <Pressable
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: guardianAuthorized }}
+                      onPress={() => setGuardianAuthorized(authorized => !authorized)}
+                      hitSlop={8}
+                      style={({ pressed }) => [styles.termsToggle, styles.guardian, pressed && styles.pressed]}
+                    >
+                      <View style={[styles.checkbox, guardianAuthorized && styles.checkboxChecked]}>
+                        {guardianAuthorized && <ThemedText style={styles.checkmark}>✓</ThemedText>}
+                      </View>
+                      <ThemedText style={[styles.termsText, styles.guardianText]}>{t('auth.miApoderadoMeAutorizo')}</ThemedText>
+                    </Pressable>
+                  </Animated.View>
+                )}
 
                 {/* The link sits outside the checkbox so reading the terms does not tick it. */}
                 <View style={styles.terms}>
@@ -721,6 +775,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: AppSpacing.sm,
+  },
+  guardian: {
+    alignItems: 'flex-start',
+  },
+  guardianText: {
+    flex: 1,
+    fontFamily: 'DMSans_500Medium',
+    fontSize: 15,
+    lineHeight: 21,
+    letterSpacing: -0.2,
   },
   termsLink: {
     flex: 0,

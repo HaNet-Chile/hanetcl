@@ -33,12 +33,16 @@ export async function resetPassword(email: string) {
 
 // ─── HaNet ID sign-up ────────────────────────────────────────────────────────
 export type Treatment = 'ella' | 'el' | 'neutro';
+export type AgeGroup = '14+' | 'under14';
 
 export type SignUpProfile = {
   fullName: string;
   username: string;
   treatment: Treatment;
   acceptedTerms: boolean;
+  /** Asked with the terms 0.2: under 14 needs a parent's authorization. */
+  ageGroup: AgeGroup;
+  guardianAuthorized: boolean;
 };
 
 /**

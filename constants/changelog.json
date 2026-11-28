@@ -1,6 +1,19 @@
 {
   "releases": [
     {
+      "version": "0.19.1-beta",
+      "date": "2026-11-28",
+      "title": "Términos 0.2",
+      "items": [
+        "Actualizamos los Términos y Condiciones (versión 0.2): ahora explican todo lo que HaNet guarda, quién ve tus notas y entregas, y que la base de datos está en Santiago.",
+        "Al crear tu HaNet ID te preguntamos si tienes 14 años o más. Con menos de 14, necesitas la autorización de tu madre, padre o representante.",
+        "Configuraciones → Acerca de HaNet tiene un link a los Términos y privacidad."
+      ],
+      "highlights": [
+        "Actualizamos los Términos y Condiciones: ahora están en Configuraciones → Acerca de HaNet."
+      ]
+    },
+    {
       "version": "0.19.0-beta",
       "date": "2026-11-28",
       "title": "Entrar con Google",
