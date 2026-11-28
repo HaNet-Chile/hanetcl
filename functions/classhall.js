@@ -8,6 +8,7 @@ const { pdfWords, photoWords, docxWords, parseSpecTable } = require("./spec-tabl
 const { PLANS, findSubject, subjectKey } = require("./subjects");
 const { notifyHall, hallStudentUids, hallStudents } = require("./classhall-notify");
 const { avatarSeeds, avatarSeed } = require("./avatar");
+const { courseCalendar } = require("./course-calendar");
 const { gradesOn, unseenGradesByHall, removeEvaluationGrades } = require("./grades");
 
 // ClassHall: one Hall per subject and course. Teachers create it and hand
@@ -291,8 +292,8 @@ function evaluationOut(doc) {
 
 // The course calendar shows each evaluation, written by the backend and
 // marked as the Hall's so the course's editors cannot change it.
-function calendarRef(getAdminApp, courseId, hallId, evaluationId) {
-  return calendarDb(getAdminApp).collection(`HNC-LCH.${courseId}`).doc(`hall-${hallId}-${evaluationId}`);
+function calendarRef(getAdminApp, institutionId, courseId, hallId, evaluationId) {
+  return courseCalendar(calendarDb(getAdminApp), institutionId, courseId).doc(`hall-${hallId}-${evaluationId}`);
 }
 
 // Courses whose Calendar shows the Hall's evaluations: its own, plus those
@@ -304,7 +305,8 @@ async function calendarCourses(getAdminApp, data) {
     const users = identityDb(getAdminApp).collection("users");
     const profiles = await identityDb(getAdminApp).getAll(...uids.map(uid => users.doc(uid)));
     for (const profile of profiles) {
-      const courseId = profile.data()?.courseId;
+      const { courseId, institutionId } = profile.data() || {};
+      if (institutionId !== data.institutionId) continue;
       if (typeof courseId === "string" && courseId && !courseId.includes("/")) courses.add(courseId);
     }
   }
@@ -423,8 +425,8 @@ function submissionOut(doc) {
 }
 
 // The course Calendar shows each task on its due date, like an evaluation.
-function taskCalendarRef(getAdminApp, courseId, hallId, taskId) {
-  return calendarRef(getAdminApp, courseId, hallId, `task-${taskId}`);
+function taskCalendarRef(getAdminApp, institutionId, courseId, hallId, taskId) {
+  return calendarRef(getAdminApp, institutionId, courseId, hallId, `task-${taskId}`);
 }
 
 // Removes a submission's files from Storage.
@@ -594,7 +596,7 @@ function build(getAdminApp) {
     const [announcements, evaluations, calendar, documents, tasks, teacherAvatarSeed] = await Promise.all([
       hallRef.collection("announcements").orderBy("createdAt", "desc").limit(MAX_ANNOUNCEMENTS).get(),
       hallRef.collection("evaluations").orderBy("date", "asc").limit(MAX_EVALUATIONS).get(),
-      calendarDb(getAdminApp).collection(`HNC-LCH.${data.courseId}`)
+      courseCalendar(calendarDb(getAdminApp), data.institutionId, data.courseId)
         .where("startDate", ">=", Timestamp.fromMillis(Date.now() - COURSE_EVENTS_BACK_MS)).get(),
       hallRef.collection("documents").orderBy("createdAt", "desc").limit(MAX_DOCUMENTS).get(),
       hallRef.collection("tasks").orderBy("dueAt", "desc").limit(MAX_TASK_SUMMARIES).get(),
@@ -712,9 +714,9 @@ function build(getAdminApp) {
       const [evaluations, tasks] = await Promise.all([hallRef.collection("evaluations").get(), hallRef.collection("tasks").get()]);
       const targets = [
         ...evaluations.docs.flatMap(doc => (doc.data().calendarCourses || [data.courseId])
-          .map(courseId => ({ ref: calendarRef(getAdminApp, courseId, hallRef.id, doc.id), title: doc.data().title }))),
+          .map(courseId => ({ ref: calendarRef(getAdminApp, data.institutionId, courseId, hallRef.id, doc.id), title: doc.data().title }))),
         ...tasks.docs.flatMap(doc => (doc.data().calendarCourses || [data.courseId])
-          .map(courseId => ({ ref: taskCalendarRef(getAdminApp, courseId, hallRef.id, doc.id), title: doc.data().title }))),
+          .map(courseId => ({ ref: taskCalendarRef(getAdminApp, data.institutionId, courseId, hallRef.id, doc.id), title: doc.data().title }))),
       ];
       const events = targets.length ? await calendarDb(getAdminApp).getAll(...targets.map(target => target.ref)) : [];
       const batch = calendarDb(getAdminApp).batch();
@@ -814,7 +816,7 @@ function build(getAdminApp) {
     // so the teacher completes its table here; the Calendar keeps one event,
     // now the Hall's.
     const adoptedId = existingId ? null : childId(request.data?.calendarEventId);
-    const adoptedRef = adoptedId ? calendarDb(getAdminApp).collection(`HNC-LCH.${data.courseId}`).doc(adoptedId) : null;
+    const adoptedRef = adoptedId ? courseCalendar(calendarDb(getAdminApp), data.institutionId, data.courseId).doc(adoptedId) : null;
     if (adoptedRef) {
       const adopted = (await adoptedRef.get()).data();
       if (!adopted || adopted.source) {
@@ -875,11 +877,11 @@ function build(getAdminApp) {
       createdAt: FieldValue.serverTimestamp(),
     };
     const batch = calendarDb(getAdminApp).batch();
-    for (const courseId of courses) batch.set(calendarRef(getAdminApp, courseId, hallRef.id, ref.id), event);
+    for (const courseId of courses) batch.set(calendarRef(getAdminApp, data.institutionId, courseId, hallRef.id, ref.id), event);
     if (adoptedRef) batch.delete(adoptedRef);
     // A course none of its students is in any more stops showing it.
     for (const courseId of previous.filter(courseId => !courses.includes(courseId))) {
-      batch.delete(calendarRef(getAdminApp, courseId, hallRef.id, ref.id));
+      batch.delete(calendarRef(getAdminApp, data.institutionId, courseId, hallRef.id, ref.id));
     }
     await batch.commit();
 
@@ -1049,7 +1051,7 @@ function build(getAdminApp) {
     const eventId = childId(request.data?.eventId);
     if (!eventId) throw new HttpsError("invalid-argument", "Falta el evento.");
 
-    const eventRef = calendarDb(getAdminApp).collection(`HNC-LCH.${data.courseId}`).doc(eventId);
+    const eventRef = courseCalendar(calendarDb(getAdminApp), data.institutionId, data.courseId).doc(eventId);
     const event = (await eventRef.get()).data();
     if (!event || event.source) {
       throw new HttpsError("not-found", "Ese evento ya no está en el Calendar del curso.");
@@ -1080,7 +1082,7 @@ function build(getAdminApp) {
     await removeDocuments(getAdminApp, attached.docs);
     await removeEvaluationGrades(getAdminApp, hallRef.id, evaluationRef);
     const batch = calendarDb(getAdminApp).batch();
-    for (const courseId of courses) batch.delete(calendarRef(getAdminApp, courseId, hallRef.id, id));
+    for (const courseId of courses) batch.delete(calendarRef(getAdminApp, data.institutionId, courseId, hallRef.id, id));
     await Promise.all([evaluationRef.delete(), batch.commit()]);
     return { ok: true };
   });
@@ -1139,9 +1141,9 @@ function build(getAdminApp) {
       createdAt: FieldValue.serverTimestamp(),
     };
     const batch = calendarDb(getAdminApp).batch();
-    for (const courseId of courses) batch.set(taskCalendarRef(getAdminApp, courseId, hallRef.id, ref.id), event);
+    for (const courseId of courses) batch.set(taskCalendarRef(getAdminApp, data.institutionId, courseId, hallRef.id, ref.id), event);
     for (const courseId of previous.filter(courseId => !courses.includes(courseId))) {
-      batch.delete(taskCalendarRef(getAdminApp, courseId, hallRef.id, ref.id));
+      batch.delete(taskCalendarRef(getAdminApp, data.institutionId, courseId, hallRef.id, ref.id));
     }
     await batch.commit();
 
@@ -1173,7 +1175,7 @@ function build(getAdminApp) {
     }));
     await removeDocuments(getAdminApp, attached.docs);
     const batch = calendarDb(getAdminApp).batch();
-    for (const courseId of task.calendarCourses || [data.courseId]) batch.delete(taskCalendarRef(getAdminApp, courseId, hallRef.id, id));
+    for (const courseId of task.calendarCourses || [data.courseId]) batch.delete(taskCalendarRef(getAdminApp, data.institutionId, courseId, hallRef.id, id));
     await Promise.all([taskRef.delete(), batch.commit()]);
     return { ok: true };
   });

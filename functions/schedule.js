@@ -6,6 +6,7 @@ const { subjectKey } = require("./subjects");
 const { loadChanges, changesForCourse, changeOn, minutesOf: changeMinutes } = require("./day-changes");
 const { weatherFor } = require("./weather");
 const { schoolYearOf } = require("./institutions");
+const { courseCalendar } = require("./course-calendar");
 
 // The course's weekly timetable (Horario) and the morning summary.
 //
@@ -389,7 +390,7 @@ function build(getAdminApp) {
         const change = changeOn(changesOf.get(institutionId), courseId, todayDate);
         const [scheduleDoc, events, weather] = await Promise.all([
           calendar.collection(COLLECTION).doc(key).get(),
-          calendar.collection(`HNC-LCH.${courseId}`)
+          courseCalendar(calendar, institutionId, courseId)
             .where("startDate", ">=", Timestamp.fromMillis(start))
             .where("startDate", "<", Timestamp.fromMillis(end))
             .get(),

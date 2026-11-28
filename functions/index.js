@@ -4,6 +4,7 @@ const { getAuth } = require("firebase-admin/auth");
 const { getFirestore } = require("firebase-admin/firestore");
 const { FieldValue } = require("firebase-admin/firestore");
 const ical = require("ical-generator").default;
+const { courseCalendar } = require("./course-calendar");
 
 // We delay the initialization to avoid deployment timeouts
 let app;
@@ -147,9 +148,10 @@ exports.requestIdentityLink = onCall({ institutionGate: false }, async (request)
 
 const CLAIM_ROLES = ["Estudiante", "Directiva", "CEE", "Profesor", "Admin", "HNT"];
 
-// Copies role and courseId from users/{uid} into the caller's token. The
-// hn-calendar rules cannot read hn-enrollmentdata, so they rely on these
-// claims; only this backend can set them.
+// Copies role, courseId and institutionId from users/{uid} into the caller's
+// token. The hn-calendar rules cannot read hn-enrollmentdata, so they rely on
+// these claims (the Calendar of a course is `HNC-{institutionId}.{courseId}`,
+// see course-calendar.js); only this backend can set them.
 exports.syncMyClaims = onCall({ institutionGate: false }, async (request) => {
   if (!request.auth) {
     throw new HttpsError("unauthenticated", "Debes iniciar sesión.");
@@ -164,8 +166,13 @@ exports.syncMyClaims = onCall({ institutionGate: false }, async (request) => {
   const profile = snapshot.exists ? snapshot.data() : {};
 
   const role = CLAIM_ROLES.includes(profile.role) ? profile.role : "Estudiante";
-  // Kept verbatim: the client builds the collection name from this value.
-  const courseId = typeof profile.courseId === "string"
+  // Kept verbatim: the client builds the collection name from these values.
+  const institutionId = typeof profile.institutionId === "string"
+    && /^[A-Za-z0-9_-]{1,128}$/.test(profile.institutionId)
+    ? profile.institutionId
+    : null;
+  const courseId = institutionId
+    && typeof profile.courseId === "string"
     && profile.courseId.length > 0
     && profile.courseId.length <= 64
     && !profile.courseId.includes("/")
@@ -174,12 +181,16 @@ exports.syncMyClaims = onCall({ institutionGate: false }, async (request) => {
 
   const auth = getAuth(adminApp);
   const current = (await auth.getUser(uid)).customClaims || {};
-  const changed = current.role !== role || (current.courseId || null) !== courseId;
+  const changed = current.role !== role
+    || (current.courseId || null) !== courseId
+    || (current.institutionId || null) !== institutionId;
 
   if (changed) {
     const next = { ...current, role };
     if (courseId) next.courseId = courseId;
     else delete next.courseId;
+    if (institutionId) next.institutionId = institutionId;
+    else delete next.institutionId;
     await auth.setCustomUserClaims(uid, next);
   }
 
@@ -188,11 +199,11 @@ exports.syncMyClaims = onCall({ institutionGate: false }, async (request) => {
     hasProfile: snapshot.exists,
     role,
     courseId,
-    rawCourseIdType: typeof profile.courseId,
+    institutionId,
     changed,
   });
 
-  return { role, courseId, changed };
+  return { role, courseId, institutionId, changed };
 });
 
 // Subscription feed of a course's Calendar (webcal), for Apple Calendar,
@@ -206,9 +217,14 @@ exports.syncMyClaims = onCall({ institutionGate: false }, async (request) => {
 // Santiago keep the Iowa address (see regions.js).
 exports.icalFeed = onRequest({ region: [SANTIAGO, IOWA] }, async (req, res) => {
   const courseId = typeof req.query.courseId === "string" ? req.query.courseId.trim() : "";
+  const requested = typeof req.query.i === "string" ? req.query.i.trim() : "";
 
   if (!courseId || courseId.length > 64 || courseId.includes("/")) {
-    res.status(400).send("Falta el parámetro courseId. Uso: ?courseId=Segundo%20Medio%20K");
+    res.status(400).send("Falta el parámetro courseId. Uso: ?i=institucion&courseId=Segundo%20Medio%20K");
+    return;
+  }
+  if (requested && !/^[A-Za-z0-9_-]{1,128}$/.test(requested)) {
+    res.status(400).send("El parámetro i no es una institución.");
     return;
   }
 
@@ -216,7 +232,16 @@ exports.icalFeed = onRequest({ region: [SANTIAGO, IOWA] }, async (req, res) => {
     const adminApp = getAdminApp();
     // Access the specifically named database for events
     const db = getFirestore(adminApp, "hn-calendar");
-    const snapshot = await db.collection(`HNC-LCH.${courseId}`).get();
+    // Links made before 2026-11-28 carry only the course: they belong to the
+    // institution whose Calendar it was, which the migration wrote down.
+    const institutionId = requested
+      || (await db.collection("config").doc("legacyCalendars").get()).data()?.courses?.[courseId]
+      || "";
+    if (!institutionId) {
+      res.status(404).send("No encontramos ese Calendar. Vuelve a suscribirte desde HaNet.");
+      return;
+    }
+    const snapshot = await courseCalendar(db, institutionId, courseId).get();
 
     const calendar = ical({
       name: `HaNet · ${courseId}`,

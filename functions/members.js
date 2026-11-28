@@ -265,7 +265,7 @@ function build(getAdminApp) {
       tx.delete(linkRef);
     });
 
-    await writeClaims(getAdminApp(), uid, { role: null, courseId: null });
+    await writeClaims(getAdminApp(), uid, { role: null, courseId: null, institutionId: null });
     await alertAccount(getAdminApp, uid, {
       kind: "role",
       title: "Tu cuenta se desvinculó",
