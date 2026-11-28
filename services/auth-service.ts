@@ -316,7 +316,7 @@ export async function claimedCourse(user: User): Promise<string | null> {
  * token from before it carried one waits for the sync.
  */
 export async function courseCalendarPath(courseId: string): Promise<string> {
-  return `HNC-${await claimedInstitution()}.${courseId}`;
+  return `HNC-${await claimedInstitution()}.${courseId}`; // i18n-ignore: collection name
 }
 
 /** The institution in the token's claims; throws when the HaNet ID has none. */
