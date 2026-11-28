@@ -52,7 +52,7 @@ async function loadInstitution(db, uid) {
     throw new HttpsError("failed-precondition", "Primero ingresa el código de invitación de tu institución.");
   }
   const institution = await db.collection("institutions").doc(account.institutionId).get();
-  if (!institution.exists) {
+  if (!institution.exists || institution.get("deletion")) {
     throw new HttpsError("failed-precondition", "Tu institución ya no está disponible. Contacta a HaNet.");
   }
   return { account, institution };
