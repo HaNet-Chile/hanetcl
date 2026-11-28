@@ -255,24 +255,34 @@ export function describeAuthError(error: unknown, fallback: string) {
   return fallback;
 }
 
-// ─── Claims (role and course in the ID token) ────────────────────────────────
-// The calendar rules read role and courseId from the token, so it has to be
-// synced and refreshed once per session before touching hn-calendar.
+// ─── Claims (role, course and institution in the ID token) ───────────────────
+// The calendar rules read role, courseId and institutionId from the token, so
+// it has to be synced and refreshed once per session before touching
+// hn-calendar.
 let claimsSync: { uid: string; promise: Promise<void> } | null = null;
+
+type SyncedClaims = { role: string; courseId: string | null; institutionId?: string | null };
+
+function claimText(value: unknown): string | null {
+  return typeof value === 'string' && value ? value : null;
+}
 
 export function ensureClaims(user: User): Promise<void> {
   if (claimsSync?.uid === user.uid) return claimsSync.promise;
 
   const promise = (async () => {
-    const result = await httpsCallable<void, { role: string; courseId: string | null }>(functions, 'syncMyClaims')();
+    const result = await httpsCallable<void, SyncedClaims>(functions, 'syncMyClaims')();
     // The token is only refreshed (another round trip) when what it carries
     // is not what the backend just confirmed.
     const { claims } = await user.getIdTokenResult();
-    const courseId = typeof claims.courseId === 'string' ? claims.courseId : null;
-    if (claims.role !== result.data.role || courseId !== result.data.courseId) await user.getIdToken(true);
+    if (
+      claims.role !== result.data.role
+      || claimText(claims.courseId) !== result.data.courseId
+      || claimText(claims.institutionId) !== (result.data.institutionId ?? null)
+    ) await user.getIdToken(true);
     if (__DEV__) {
       const { claims } = await user.getIdTokenResult();
-      console.log('[claims]', JSON.stringify({ synced: result.data, token: { role: claims.role, courseId: claims.courseId } }));
+      console.log('[claims]', JSON.stringify({ synced: result.data, token: { role: claims.role, courseId: claims.courseId, institutionId: claims.institutionId } }));
     }
   })();
   claimsSync = { uid: user.uid, promise };
@@ -296,7 +306,31 @@ export async function claimedCourse(user: User): Promise<string | null> {
   } else {
     sync.catch(() => undefined);
   }
-  return typeof claims.courseId === 'string' ? claims.courseId : null;
+  return claimText(claims.courseId);
+}
+
+/**
+ * Name of the course's Calendar collection in hn-calendar:
+ * `HNC-{institutionId}.{courseId}`, the same the rules and the backend build
+ * (functions/course-calendar.js). The institution comes from the token; a
+ * token from before it carried one waits for the sync.
+ */
+export async function courseCalendarPath(courseId: string): Promise<string> {
+  return `HNC-${await claimedInstitution()}.${courseId}`; // i18n-ignore: collection name
+}
+
+/** The institution in the token's claims; throws when the HaNet ID has none. */
+export async function claimedInstitution(): Promise<string> {
+  const user = auth.currentUser;
+  if (!user) throw new Error(t('common.tuHanetIdTodaviaNo'));
+  let { claims } = await user.getIdTokenResult();
+  if (!claimText(claims.institutionId)) {
+    await ensureClaims(user).catch(() => undefined);
+    ({ claims } = await user.getIdTokenResult());
+  }
+  const institutionId = claimText(claims.institutionId);
+  if (!institutionId) throw new Error(t('common.tuHanetIdTodaviaNo'));
+  return institutionId;
 }
 
 // ─── Session hook (shared for web and native) ────────────────────────────────

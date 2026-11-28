@@ -6,6 +6,7 @@ const { onCall, HttpsError, SCHEDULE_REGION } = require("./regions");
 const { requirePanelSession } = require("./panel-auth");
 const { alertAccount } = require("./security");
 const { statusRef, resetAppStatusCache } = require("./app-status");
+const { courseCalendar, LEGACY_PREFIX } = require("./course-calendar");
 
 // "Eliminar una institución" (muxp, 2026-11-28): HNT only, only from the web
 // panel (with its second step), typing the institution's short name.
@@ -26,10 +27,11 @@ const { statusRef, resetAppStatusCache } = require("./app-status");
 // and Storage. HaNet IDs stay: they belong to each person, who is left
 // unlinked (like adminUnlinkMember, with the same alert) and can join another
 // institution. HNT accounts that had joined it keep their role and lose only
-// the institution. A course's Calendar (hn-calendar HNC-LCH.{courseId}) is not
-// separated by institution yet, so it is erased whole only when no other
-// institution has a course of that name; otherwise only what this
-// institution's people and Halls wrote there goes.
+// the institution. Each course's Calendar (hn-calendar
+// HNC-{institutionId}.{courseId}, course-calendar.js) is erased whole. The old
+// shared collection of that course (HNC-LCH.{courseId}, the migration's
+// backup) is erased whole only when no other institution has a course of that
+// name; otherwise only what this institution's people and Halls wrote there goes.
 //
 // Erasing is resumable: every step deletes what is still there, and the
 // institution's own document goes last, so a run cut by the timeout is
@@ -152,17 +154,21 @@ async function purgeInstitution(getAdminApp, institutionId, by) {
     ...halls.docs.map(doc => doc.get("courseId")),
   ].filter(course => typeof course === "string" && course && !course.includes("/")));
 
-  // Calendar of its courses (see the note at the top).
+  // Calendar of its courses (see the note at the top): each one is only
+  // this institution's and goes whole. The old shared collection, kept as a
+  // backup after the 2026-11-28 migration, loses what was this institution's
+  // too: whole if no other institution has a course of that name.
   counts.courses = courses.size;
   counts.sharedCourses = 0;
   for (const courseId of courses) {
-    const collection = calendar.collection(`HNC-LCH.${courseId}`);
+    await calendar.recursiveDelete(courseCalendar(calendar, institutionId, courseId));
+    const legacy = calendar.collection(`${LEGACY_PREFIX}${courseId}`);
     if (!(await courseShared(identity, institutionId, courseId))) {
-      await calendar.recursiveDelete(collection);
+      await calendar.recursiveDelete(legacy);
       continue;
     }
     counts.sharedCourses += 1;
-    const ours = (await collection.get()).docs.filter(doc =>
+    const ours = (await legacy.get()).docs.filter(doc =>
       memberUids.has(doc.get("authorUid")) || hallIds.some(hallId => doc.id.startsWith(`hall-${hallId}-`)));
     await deleteAll(calendar, ours);
   }

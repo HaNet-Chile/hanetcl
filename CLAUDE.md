@@ -89,10 +89,11 @@ Proyecto de Firebase `hanet-edu`. Funciones v2 en Node 22, en **Santiago** (`sou
 | Base | Contenido | Acceso desde la app |
 | --- | --- | --- |
 | `hn-enrollmentdata` | cuentas, perfiles, instituciones y nóminas | lectura del propio perfil; el resto por funciones |
-| `hn-calendar` | eventos por curso (`HNC-LCH.{courseId}`) | reglas por claims |
+| `hn-calendar` | eventos por curso (`HNC-{institutionId}.{courseId}`) | reglas por claims |
 | `hn-classhall` | Halls y sus códigos | cerrado; solo por funciones |
 
 - Un `courseId` real es `"Segundo Medio K"`, con espacios. No validarlo con patrones estrictos.
+- **Calendar por institución** (v0.19.3, 2026-11-28): cada curso tiene su colección `HNC-{institutionId}.{courseId}` (`functions/course-calendar.js`, `courseCalendarPath` en `services/auth-service.ts`, el panel arma la misma). Antes era `HNC-LCH.{courseId}` y dos instituciones con un curso del mismo nombre compartían el Calendar. El token lleva el claim `institutionId` además de `role` y `courseId` (`syncMyClaims`, el vínculo y la desvinculación). La migración (`functions/migrations/course-calendars.js`, parte `calendars` del workflow de deploy) copia sin sobrescribir y deja las antiguas como respaldo, cerradas por reglas; `config/legacyCalendars` dice de qué institución era cada curso, para que los links de `icalFeed` sin `?i=` sigan sirviendo.
 - Los secretos van con `firebase functions:secrets:set NOMBRE --data-file <archivo>`. Nunca pegarlos en el chat ni en el repositorio.
 - El código de invitación se guarda solo como hash y se muestra una única vez en el panel.
 

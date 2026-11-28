@@ -1,6 +1,18 @@
 {
   "releases": [
     {
+      "version": "0.19.3-beta",
+      "date": "2026-11-28",
+      "title": "",
+      "items": [
+        "El Calendar de cada curso ahora es solo de tu institución: si otra institución tiene un curso con el mismo nombre, cada una ve y edita el suyo.",
+        "Si te suscribiste al Calendar desde tu app de calendario, el link de antes sigue funcionando. Los links nuevos incluyen tu institución."
+      ],
+      "highlights": [
+        "El Calendar de tu curso ahora es solo de tu institución."
+      ]
+    },
+    {
       "version": "0.19.2-beta",
       "date": "2026-11-28",
       "title": "",

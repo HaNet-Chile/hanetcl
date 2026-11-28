@@ -313,10 +313,10 @@ function build(getAdminApp) {
       return created;
     });
 
-    // Role and course travel in the token; the calendar rules read them there.
+    // Role, course and institution travel in the token; the calendar rules read them there.
     const adminAuth = getAuth(adminApp);
     const current = (await adminAuth.getUser(auth.uid)).customClaims || {};
-    await adminAuth.setCustomUserClaims(auth.uid, { ...current, role: profile.role, courseId: profile.courseId });
+    await adminAuth.setCustomUserClaims(auth.uid, { ...current, role: profile.role, courseId: profile.courseId, institutionId: profile.institutionId });
 
     // Said in the notifications section only: whoever linked is right here.
     await alertAccount(getAdminApp, auth.uid, {

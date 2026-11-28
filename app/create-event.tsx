@@ -9,7 +9,7 @@ import { TouchableRipple } from 'react-native-paper';
 import { useSafeAreaInsets, SafeAreaView } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/themed-text';
 import { CustomIcon } from '@/components/ui/custom-icon';
-import { ensureClaims, useClaimCourse, useSession } from '@/services/auth-service';
+import { courseCalendarPath, ensureClaims, useClaimCourse, useSession } from '@/services/auth-service';
 import { db, calendarDb } from '@/services/firebase';
 import { SUBJECTS, isUpperLevel, subjectName } from '@/constants/subjects';
 import { HanetChoice } from '@/components/ui/hanet-select';
@@ -192,7 +192,7 @@ function CreateEventScreen() {
         : mode === 'block' && chosenBlock && blockEnd ? blockEnd : new Date(startDate.getTime() + 90 * 60 * 1000);
 
       if (isEditing) {
-        const docRef = doc(calendarDb, `HNC-LCH.${courseId}`, eventId);
+        const docRef = doc(calendarDb, await courseCalendarPath(courseId), eventId);
         await updateDoc(docRef, {
           title: title.trim(),
           description: description.trim(),
@@ -208,7 +208,7 @@ function CreateEventScreen() {
           updatedAt: serverTimestamp(),
         });
       } else {
-        const eventsRef = collection(calendarDb, `HNC-LCH.${courseId}`);
+        const eventsRef = collection(calendarDb, await courseCalendarPath(courseId));
         await addDoc(eventsRef, {
           title: title.trim(),
           description: description.trim(),

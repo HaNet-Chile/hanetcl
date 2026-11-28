@@ -4,6 +4,7 @@ const { getFirestore, FieldValue, Timestamp } = require("firebase-admin/firestor
 const { sendPush } = require("./classhall-notify");
 const { recordInbox } = require("./inbox");
 const { subjectKey } = require("./subjects");
+const { courseCalendar } = require("./course-calendar");
 
 // Days the school changes: a suspension of classes (no classes that day, or
 // those days) or an early dismissal (classes end at a time). They sit on top
@@ -236,7 +237,7 @@ async function planMoves(getAdminApp, { institutionId, change, changes, courses 
   const seen = new Set();
 
   for (const courseId of courses) {
-    const snapshot = await calendar.collection(`HNC-LCH.${courseId}`)
+    const snapshot = await courseCalendar(calendar, institutionId, courseId)
       .where("startDate", ">=", Timestamp.fromMillis(start))
       .where("startDate", "<", Timestamp.fromMillis(end))
       .get();
@@ -299,7 +300,7 @@ async function planMoves(getAdminApp, { institutionId, change, changes, courses 
 }
 
 /** Moves each evaluation to its new date, marked with the change that moved it. */
-async function applyMoves(getAdminApp, change, moves) {
+async function applyMoves(getAdminApp, institutionId, change, moves) {
   const calendar = calendarDb(getAdminApp);
   const classhall = classhallDb(getAdminApp);
   for (const move of moves) {
@@ -315,9 +316,9 @@ async function applyMoves(getAdminApp, change, moves) {
           .update({ date: Timestamp.fromMillis(move.to), updatedAt: FieldValue.serverTimestamp() });
         // Each course's copy on its own: one missing must not stop the others.
         await Promise.allSettled(move.courses.map(courseId =>
-          calendar.collection(`HNC-LCH.${courseId}`).doc(`hall-${move.hallId}-${move.evaluationId}`).update(fields)));
+          courseCalendar(calendar, institutionId, courseId).doc(`hall-${move.hallId}-${move.evaluationId}`).update(fields)));
       } else {
-        await calendar.collection(`HNC-LCH.${move.courseId}`).doc(move.eventId).update(fields);
+        await courseCalendar(calendar, institutionId, move.courseId).doc(move.eventId).update(fields);
       }
     } catch (error) {
       console.error("applyMoves", move.key, error.message);
@@ -326,7 +327,7 @@ async function applyMoves(getAdminApp, change, moves) {
 }
 
 /** Puts back the evaluations a change moved, unless someone moved them again. Returns those put back. */
-async function undoMoves(getAdminApp, moves) {
+async function undoMoves(getAdminApp, institutionId, moves) {
   const calendar = calendarDb(getAdminApp);
   const classhall = classhallDb(getAdminApp);
   const restored = [];
@@ -345,9 +346,9 @@ async function undoMoves(getAdminApp, moves) {
         await ref.update({ date: Timestamp.fromMillis(move.from), updatedAt: FieldValue.serverTimestamp() });
         const courses = Array.isArray(evaluation.calendarCourses) && evaluation.calendarCourses.length ? evaluation.calendarCourses : move.courses;
         await Promise.allSettled(courses.map(courseId =>
-          calendar.collection(`HNC-LCH.${courseId}`).doc(`hall-${move.hallId}-${move.evaluationId}`).update(back)));
+          courseCalendar(calendar, institutionId, courseId).doc(`hall-${move.hallId}-${move.evaluationId}`).update(back)));
       } else {
-        const ref = calendar.collection(`HNC-LCH.${move.courseId}`).doc(move.eventId);
+        const ref = courseCalendar(calendar, institutionId, move.courseId).doc(move.eventId);
         const event = (await ref.get()).data();
         if (!event || event.startDate?.toMillis?.() !== move.to) continue;
         await ref.update(back);
@@ -525,7 +526,7 @@ function build(getAdminApp) {
     if (request.data?.dryRun === true) return { ...plan, reach: await reachCount(getAdminApp, institutionId, change) };
     const uids = await reachedUids(getAdminApp, institutionId, change);
 
-    await applyMoves(getAdminApp, change, moves);
+    await applyMoves(getAdminApp, institutionId, change, moves);
     const notify = request.data?.notify !== false;
     const stored = { ...change, notified: notify, moves: moves.map(({ key, hallId, evaluationId, courseId, eventId, courses: list, title, subject, authorUid, from, to, duration }) => ({
       key, ...(hallId ? { hallId, evaluationId, courses: list } : { courseId, eventId }), title, subject, authorUid, from, to, duration,
@@ -557,7 +558,7 @@ function build(getAdminApp) {
       transaction.update(ref, { changes: list.filter(item => item.id !== id), updatedAt: FieldValue.serverTimestamp() });
     });
     if (!removed) throw new HttpsError("not-found", "Ese cambio ya no existe.");
-    const restored = await undoMoves(getAdminApp, removed.moves);
+    const restored = await undoMoves(getAdminApp, profile.institutionId, removed.moves);
     // Nobody needs to hear about a day that already passed.
     const notify = request.data?.notify !== false && removed.notified && removed.to >= todayInChile();
     if (notify) await tell(getAdminApp, await reachedUids(getAdminApp, profile.institutionId, removed), retraction(removed));
