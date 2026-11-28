@@ -1,0 +1,8 @@
+{
+  "bump": "patch",
+  "title": "",
+  "items": [
+    "Cambiamos cómo se numeran las versiones por dentro, para poder publicar mejoras más seguido."
+  ],
+  "highlights": []
+}
