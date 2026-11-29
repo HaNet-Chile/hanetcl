@@ -6,7 +6,7 @@ import { HanetDialog, HanetDialogActions, dialogStyles } from '@/components/ui/h
 import { MessageCard } from '@/components/ui/message-card';
 import { PageHeader } from '@/components/ui/page-header';
 import { useWide, widePageStyle } from '@/components/ui/wide-page';
-import { AppColors, AppDisplay, AppRadii, AppRowPressed, AppSpacing, AppType } from '@/constants/design-tokens';
+import { AppColors, AppRadii, AppRowPressed, AppSpacing, AppType } from '@/constants/design-tokens';
 import { useDocumentScroll } from '@/hooks/use-document-scroll';
 import { t } from '@/i18n';
 import { describeAuthError } from '@/services/auth-service';
@@ -359,7 +359,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.6 },
   hero: { alignItems: 'center', gap: AppSpacing.sm, paddingTop: AppSpacing.xxl, paddingBottom: AppSpacing.xl },
   heroIcon: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center', backgroundColor: AppColors.accentTint, marginBottom: AppSpacing.sm },
-  heroTitle: { ...AppDisplay.title, color: AppColors.textPrimary, textAlign: 'center' },
+  heroTitle: { ...AppType.title1, color: AppColors.textPrimary, textAlign: 'center' },
   heroIntro: { ...AppType.callout, color: AppColors.textSecondary, textAlign: 'center', maxWidth: 320 },
   seeCards: { flexDirection: 'row', gap: AppSpacing.sm },
   seeCard: { flex: 1, gap: AppSpacing.sm, padding: AppSpacing.lg, borderRadius: AppRadii.lg, borderCurve: 'continuous', backgroundColor: AppColors.surface },
