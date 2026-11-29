@@ -179,7 +179,7 @@ export async function getGreetingProfile(user: User): Promise<{ firstName: strin
 }
 
 // ─── Onboarding ──────────────────────────────────────────────────────────────
-export type OnboardingStep = 'verify-email' | 'profile' | 'join-beta' | 'link' | 'done';
+export type OnboardingStep = 'verify-email' | 'profile' | 'join-beta' | 'link' | 'family' | 'done';
 
 /** Where an account stands on the way from sign-up to its institution. */
 // Accounts known to have finished: Home asks on every visit, and once an
@@ -205,6 +205,8 @@ export async function getOnboardingStep(user: User | null): Promise<OnboardingSt
   }
   // An account that came in with Google has no HaNet ID yet.
   if (!account.data()?.username) return 'profile';
+  // HaNet Familias: a guardian has no profile in an institution, only its students.
+  if (account.data()?.family?.institutionId) return 'family';
   return account.data()?.institutionId ? 'link' : 'join-beta';
 }
 
@@ -214,6 +216,7 @@ export function routeForStep(step: OnboardingStep) {
     case 'profile': return '/auth' as const;
     case 'join-beta': return '/join-beta' as const;
     case 'link': return '/link-institution' as const;
+    case 'family': return '/family' as const;
     case 'done': return '/(tabs)' as const;
   }
 }

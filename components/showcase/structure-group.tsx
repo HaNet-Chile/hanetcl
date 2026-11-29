@@ -13,8 +13,9 @@ import { HanetSegmented } from '@/components/ui/hanet-auth-fields';
 import { GlassFill, GlassPressed, LIQUID_GLASS, glassClear } from '@/components/ui/liquid-glass';
 import { AppColors, AppPressed } from '@/constants/design-tokens';
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { SearchRow } from '@/components/search/search-row';
+import { FamilyTabBar, type FamilyTab } from '@/components/family/family-tab-bar';
 import { t } from '@/i18n';
 import React, { useState } from 'react';
 
@@ -32,6 +33,14 @@ export function StructureGroup() {
   return (
     <>
       <GroupTitle>Estructura</GroupTitle>
+
+      <Section
+        title="Barra de HaNet Familias"
+        description="La barra del apoderado: como la de iOS, con todas las secciones a la vista y sin el logo al medio. El último botón cambia de estudiante: un toque abre la lista, dos toques seguidos pasan al siguiente."
+        source="components/family/family-tab-bar.tsx · FamilyTabBar"
+      >
+        <FamilyBarDemo />
+      </Section>
 
       <Section
         title="Encabezado de página"
@@ -172,4 +181,33 @@ const showcaseStyles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: AppColors.surface,
   },
+});
+
+const DEMO_STUDENTS = ['Matías', 'Sofía'];
+
+/** The guardian's bar inside a box: tapping changes the tab, a double tap the student. */
+function FamilyBarDemo() {
+  const [tab, setTab] = useState<FamilyTab>('home');
+  const [student, setStudent] = useState(0);
+  const [opened, setOpened] = useState(0);
+  return (
+    <Stage>
+      <Note>{`Estudiante: ${DEMO_STUDENTS[student]}${opened ? ` · lista abierta ${opened} ${opened === 1 ? 'vez' : 'veces'}` : ''}`}</Note>
+      <View style={demoStyles.box}>
+        <FamilyTabBar
+          tab={tab}
+          onTab={setTab}
+          studentInitial={DEMO_STUDENTS[student][0]}
+          studentName={DEMO_STUDENTS[student]}
+          canCycle
+          onOpenStudents={() => setOpened(count => count + 1)}
+          onNextStudent={() => setStudent(index => (index + 1) % DEMO_STUDENTS.length)}
+        />
+      </View>
+    </Stage>
+  );
+}
+
+const demoStyles = StyleSheet.create({
+  box: { height: 96, borderRadius: 20, overflow: 'hidden', backgroundColor: AppColors.canvas },
 });

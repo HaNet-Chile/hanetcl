@@ -372,6 +372,10 @@ export default function SettingsScreen() {
 
               <SettingsGroup title={t('settings.cuenta')}>
                 <SettingsLinkRow icon="shield-checkmark-outline" label={t('security.seguridad')} detail={t('settings.dispositivosYAlertas')} onPress={() => router.push('/security')} />
+                {/* HaNet Familias: only students invite their guardians. */}
+                {['Estudiante', 'Directiva', 'CEE'].includes((profile ?? keptProfile)?.role ?? '') && (
+                  <SettingsLinkRow icon="people-outline" label={t('settings.tuFamiliaEnHanet')} onPress={() => router.push('/family-settings')} />
+                )}
                 <GoogleAccountSetting />
               </SettingsGroup>
 

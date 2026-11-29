@@ -143,7 +143,8 @@ async function pushTokensOf(getAdminApp, uid, exceptDeviceId) {
 async function alertAccount(getAdminApp, uid, alert, { exceptDeviceId = null, push = true } = {}) {
   try {
     if (!uid || !KINDS.includes(alert.kind)) return;
-    const message = { title: alert.title, body: alert.body, data: { url: ROUTE } };
+    // An alert can open its own screen (HaNet Familias opens Tu familia).
+    const message = { title: alert.title, body: alert.body, data: { url: typeof alert.url === "string" && alert.url.startsWith("/") ? alert.url : ROUTE } };
     const event = { id: randomUUID(), kind: alert.kind, title: text(alert.title, 120), body: text(alert.body, 240), at: Date.now() };
     await Promise.all([
       recordInbox(getAdminApp, [uid], alert.kind, message),
