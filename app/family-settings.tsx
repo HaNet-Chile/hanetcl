@@ -6,7 +6,7 @@ import { HanetDialog, HanetDialogActions, dialogStyles } from '@/components/ui/h
 import { MessageCard } from '@/components/ui/message-card';
 import { PageHeader } from '@/components/ui/page-header';
 import { useWide, widePageStyle } from '@/components/ui/wide-page';
-import { AppColors, AppRadii, AppRowPressed, AppSpacing, AppType } from '@/constants/design-tokens';
+import { AppColors, AppDisplay, AppRadii, AppRowPressed, AppSpacing, AppType } from '@/constants/design-tokens';
 import { useDocumentScroll } from '@/hooks/use-document-scroll';
 import { t } from '@/i18n';
 import { describeAuthError } from '@/services/auth-service';
@@ -47,6 +47,42 @@ function hoursLeft(expiresAt: number, now: number) {
 function shortDate(ms: number | null) {
   if (!ms) return '';
   return new Date(ms).toLocaleDateString('es-CL', { day: 'numeric', month: 'long' });
+}
+
+type IconName = keyof typeof Ionicons.glyphMap;
+
+// What a guardian sees and doesn't, before the student shares anything
+// (the flow mockup's screen 2). Shown on the empty page and under the list.
+function SeeCards() {
+  const sees = [
+    t('familySettings.calendarDelCurso'),
+    t('familySettings.tusClasesDelDia'),
+    t('familySettings.notasCuandoLasDestapes'),
+    t('familySettings.avisosDeLaInstitucionProximamente'),
+  ];
+  const hidden = [
+    t('familySettings.tusEntregas'),
+    t('familySettings.electividad'),
+    t('familySettings.feedDelCurso'),
+    t('familySettings.tuActividad'),
+  ];
+  const card = (title: string, items: string[], icon: IconName, color: string) => (
+    <View style={styles.seeCard}>
+      <ThemedText style={styles.seeTitle}>{title}</ThemedText>
+      {items.map(item => (
+        <View key={item} style={styles.seeItem}>
+          <Ionicons name={icon} size={15} color={color} style={styles.seeIcon} />
+          <ThemedText style={styles.seeBody}>{item}</ThemedText>
+        </View>
+      ))}
+    </View>
+  );
+  return (
+    <View style={styles.seeCards}>
+      {card(t('familySettings.vaAVer'), sees, 'checkmark-circle', AppColors.accent)}
+      {card(t('familySettings.noVaAVer'), hidden, 'close-circle', AppColors.textSecondary)}
+    </View>
+  );
 }
 
 export default function FamilySettingsScreen() {
@@ -155,22 +191,50 @@ export default function FamilySettingsScreen() {
   };
 
   const full = !!family && family.guardians.length >= family.max;
+  const empty = !!family && !family.guardians.length && !family.invites.length;
+
+  const inviteButton = !!family && (
+    <View style={styles.actions}>
+      <HanetButton
+        label={creating ? t('familySettings.creandoCodigo') : t('familySettings.invitarAUnApoderado')}
+        variant="accent"
+        disabled={creating || full}
+        onPress={() => void invite()}
+      />
+      <SettingsNote error={!!actionError}>
+        {actionError ?? (full ? t('familySettings.yaTienesMaxPersonasVinculadas', { max: family.max }) : t('familySettings.hastaMaxPersonas', { max: family.max }))}
+      </SettingsNote>
+    </View>
+  );
 
   return (
     <FrostedScreen style={styles.screen}>
       <ScrollView ref={pageScroll} contentContainerStyle={withTopInset([styles.page, widePageStyle(wide, 'reading')], insets.top)} showsVerticalScrollIndicator={false}>
-        <PageHeader
-          eyebrow={t('common.configuraciones')}
-          title={t('familySettings.tuFamiliaEnHanet')}
-          intro={t('familySettings.invitaATuMadrePadre')}
-          style={styles.header}
-        />
+        {empty ? (
+          <View style={styles.hero}>
+            <View style={styles.heroIcon}><Ionicons name="people" size={32} color={AppColors.accent} /></View>
+            <ThemedText accessibilityRole="header" style={styles.heroTitle}>{t('familySettings.tuFamiliaEnHanet')}</ThemedText>
+            <ThemedText style={styles.heroIntro}>{t('familySettings.invitaATuMadrePadre')}</ThemedText>
+          </View>
+        ) : (
+          <PageHeader
+            eyebrow={t('common.configuraciones')}
+            title={t('familySettings.tuFamiliaEnHanet')}
+            intro={t('familySettings.invitaATuMadrePadre')}
+            style={styles.header}
+          />
+        )}
 
         <View style={styles.sections}>
           {!family && error ? (
             <MessageCard message={error} onRetry={() => void load()} />
           ) : !family ? (
             <MessageCard message={t('common.cargando')} />
+          ) : empty ? (
+            <>
+              <SeeCards />
+              {inviteButton}
+            </>
           ) : (
             <>
               <SettingsGroup
@@ -219,28 +283,8 @@ export default function FamilySettingsScreen() {
                 </SettingsGroup>
               )}
 
-              <View style={styles.seeCards}>
-                <View style={styles.seeCard}>
-                  <ThemedText style={styles.seeTitle}>{t('familySettings.vanAVer')}</ThemedText>
-                  <ThemedText style={styles.seeBody}>{t('familySettings.elCalendarDelCursoTu')}</ThemedText>
-                </View>
-                <View style={styles.seeCard}>
-                  <ThemedText style={styles.seeTitle}>{t('familySettings.noVanAVer')}</ThemedText>
-                  <ThemedText style={styles.seeBody}>{t('familySettings.tusEntregasTuTestDe')}</ThemedText>
-                </View>
-              </View>
-
-              <View style={styles.actions}>
-                <HanetButton
-                  label={creating ? t('familySettings.creandoCodigo') : t('familySettings.invitarAUnApoderado')}
-                  variant="accent"
-                  disabled={creating || full}
-                  onPress={() => void invite()}
-                />
-                <SettingsNote error={!!actionError}>
-                  {actionError ?? (full ? t('familySettings.yaTienesMaxPersonasVinculadas', { max: family.max }) : t('familySettings.hastaMaxPersonas', { max: family.max }))}
-                </SettingsNote>
-              </View>
+              <SeeCards />
+              {inviteButton}
             </>
           )}
         </View>
@@ -313,10 +357,16 @@ const styles = StyleSheet.create({
   pendingText: { ...AppType.caption, fontFamily: 'DMSans_700Bold', color: AppColors.textOnDark },
   link: { ...AppType.footnote, fontFamily: 'DMSans_700Bold', color: AppColors.textSecondary },
   pressed: { opacity: 0.6 },
+  hero: { alignItems: 'center', gap: AppSpacing.sm, paddingTop: AppSpacing.xxl, paddingBottom: AppSpacing.xl },
+  heroIcon: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center', backgroundColor: AppColors.accentTint, marginBottom: AppSpacing.sm },
+  heroTitle: { ...AppDisplay.title, color: AppColors.textPrimary, textAlign: 'center' },
+  heroIntro: { ...AppType.callout, color: AppColors.textSecondary, textAlign: 'center', maxWidth: 320 },
   seeCards: { flexDirection: 'row', gap: AppSpacing.sm },
-  seeCard: { flex: 1, gap: AppSpacing.xs, padding: AppSpacing.lg, borderRadius: AppRadii.lg, borderCurve: 'continuous', backgroundColor: AppColors.surface },
-  seeTitle: { ...AppType.footnote, fontFamily: 'DMSans_700Bold', color: AppColors.textPrimary },
-  seeBody: { ...AppType.footnote, color: AppColors.textSecondary },
+  seeCard: { flex: 1, gap: AppSpacing.sm, padding: AppSpacing.lg, borderRadius: AppRadii.lg, borderCurve: 'continuous', backgroundColor: AppColors.surface },
+  seeTitle: { ...AppType.footnote, fontFamily: 'DMSans_700Bold', color: AppColors.textPrimary, marginBottom: 2 },
+  seeItem: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
+  seeIcon: { marginTop: 1 },
+  seeBody: { ...AppType.footnote, flex: 1, color: AppColors.textSecondary },
   actions: { gap: AppSpacing.sm },
   codeTile: { alignItems: 'center', gap: AppSpacing.xs, paddingVertical: AppSpacing.lg, borderRadius: AppRadii.lg, borderCurve: 'continuous', backgroundColor: AppColors.tile },
   code: { fontFamily: 'DMSans_700Bold', fontSize: 28, lineHeight: 34, letterSpacing: 2, color: AppColors.textOnLight },
