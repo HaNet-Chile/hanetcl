@@ -7,10 +7,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import { GlassView } from 'expo-glass-effect';
 import * as Haptics from 'expo-haptics';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
 
 const BAR_HEIGHT = 62;
 const DROP_INSET = 4;
@@ -22,6 +24,8 @@ const DROP_INSET = 4;
 // the list, two taps in a row jump to the next student. No HaNet logo in the
 // middle, unlike the student's GlobalTabBar. Without Liquid Glass (Android,
 // the web, older iPhones) the same shapes use a blur or the surface.
+// Like the native bar, the drop can be dragged: it swells under the finger,
+// follows it across the tabs (a tick on each) and opens the one it is let go on.
 
 export type FamilyTab = 'home' | 'calendar' | 'grades' | 'notices';
 
@@ -99,6 +103,9 @@ export function FamilyTabBar({ tab, onTab, studentInitial, studentName, canCycle
   const dropX = useSharedValue(0);
   const lift = useSharedValue(1);
   const placed = useRef(false);
+  const width = useSharedValue(0);
+  const [hover, setHover] = useState<number | null>(null);
+  const shown = hover ?? index;
 
   useEffect(() => {
     if (!tabWidth) return;
@@ -116,19 +123,74 @@ export function FamilyTabBar({ tab, onTab, studentInitial, studentName, canCycle
     transform: [{ translateX: dropX.get() }, { scale: lift.get() }],
   }));
 
-  const onRow = (event: LayoutChangeEvent) => setRowWidth(event.nativeEvent.layout.width);
+  const onRow = (event: LayoutChangeEvent) => {
+    setRowWidth(event.nativeEvent.layout.width);
+    width.set(Math.max(0, event.nativeEvent.layout.width - DROP_INSET * 2) / TABS.length);
+  };
+
+  // The tab under the finger while dragging (-1: none), so each new one ticks once.
+  const hovered = useSharedValue(-1);
+  const hoverTab = (next: number, moved: boolean) => {
+    if (moved) tap();
+    setHover(next);
+  };
+  const commit = (next: number) => {
+    setHover(null);
+    const item = TABS[next];
+    if (item && item.tab !== tab) { tap(); onTab(item.tab); }
+  };
+
+  const drag = useMemo(() => Gesture.Pan()
+    .minDistance(6)
+    .onStart((event) => {
+      const w = width.get();
+      if (!w) return;
+      lift.set(withSpring(1.15, SPRING_SMOOTH));
+      const x = Math.min(Math.max(event.x - DROP_INSET - w / 2, 0), (TABS.length - 1) * w);
+      dropX.set(x);
+      hovered.set(Math.round(x / w));
+      scheduleOnRN(hoverTab, Math.round(x / w), false);
+    })
+    .onUpdate((event) => {
+      const w = width.get();
+      if (!w) return;
+      const x = Math.min(Math.max(event.x - DROP_INSET - w / 2, 0), (TABS.length - 1) * w);
+      dropX.set(x);
+      const next = Math.round(x / w);
+      if (next !== hovered.get()) {
+        hovered.set(next);
+        scheduleOnRN(hoverTab, next, true);
+      }
+    })
+    .onEnd(() => {
+      const w = width.get();
+      if (!w) return;
+      const next = Math.round(dropX.get() / w);
+      dropX.set(withSpring(next * w, SPRING_SMOOTH));
+      lift.set(withSpring(1, SPRING_SMOOTH));
+      scheduleOnRN(commit, next);
+    })
+    .onFinalize((_event, success) => {
+      hovered.set(-1);
+      if (!success) scheduleOnRN(setHover, null);
+      lift.set(withSpring(1, SPRING_SMOOTH));
+    }),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [tab, onTab]);
 
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { bottom: Math.max(insets.bottom, 12) + 4 }]}>
       <View style={styles.inner}>
         <View style={[styles.capsule, styles.bar]}>
           <Surface radius={BAR_HEIGHT / 2} />
+          <GestureDetector gesture={drag}>
           <View accessibilityRole="tablist" style={styles.row} onLayout={onRow}>
             {tabWidth > 0 && (
               <Animated.View pointerEvents="none" style={[styles.drop, { width: tabWidth }, dropStyle]} />
             )}
-            {TABS.map(item => {
+            {TABS.map((item, position) => {
               const selected = item.tab === tab;
+              const lit = position === shown;
               return (
                 <Pressable
                   key={item.tab}
@@ -138,12 +200,13 @@ export function FamilyTabBar({ tab, onTab, studentInitial, studentName, canCycle
                   onPress={() => { if (!selected) { tap(); onTab(item.tab); } }}
                   style={({ pressed }) => [styles.item, pressed && GlassPressed]}
                 >
-                  <Ionicons name={selected ? item.iconOn : item.icon} size={22} color={selected ? AppColors.textPrimary : AppColors.textSecondary} />
-                  <ThemedText numberOfLines={1} style={[styles.label, selected && styles.labelOn]}>{tabLabel(item.tab)}</ThemedText>
+                  <Ionicons name={lit ? item.iconOn : item.icon} size={22} color={lit ? AppColors.textPrimary : AppColors.textSecondary} />
+                  <ThemedText numberOfLines={1} style={[styles.label, lit && styles.labelOn]}>{tabLabel(item.tab)}</ThemedText>
                 </Pressable>
               );
             })}
           </View>
+          </GestureDetector>
         </View>
 
         <Pressable
