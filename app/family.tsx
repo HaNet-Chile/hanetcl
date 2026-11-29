@@ -8,6 +8,7 @@ import { HanetDialog, dialogStyles } from '@/components/ui/hanet-dialog';
 import { MessageCard } from '@/components/ui/message-card';
 import { PageHeader } from '@/components/ui/page-header';
 import { StripedPill } from '@/components/ui/stripes';
+import { DEMO_INSTITUTION, DEMO_WARDS, demoOverview } from '@/constants/family-demo';
 import { AppColors, AppRadii, AppRowPressed, AppSpacing, AppType } from '@/constants/design-tokens';
 import { t } from '@/i18n';
 import { describeAuthError, getGreetingProfile, useSession } from '@/services/auth-service';
@@ -25,7 +26,7 @@ import {
 import { currentSemester, setGradeBookSchoolYear, subjectAverage, type Period } from '@/services/grade-book';
 import { formatGrade } from '@/services/grades';
 import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -62,6 +63,8 @@ export default function FamilyScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { user, initializing, signOut } = useSession();
+  // Panel HNT → "Probar HaNet Familias": sample students, nothing from the backend.
+  const demo = useLocalSearchParams<{ demo?: string }>().demo === '1';
 
   const keptWards = useCached<WardsState>(user ? 'family-wards' : null);
   const [wardsState, setWardsState] = useState<WardsState | null>(null);
@@ -87,28 +90,32 @@ export default function FamilyScreen() {
   }, [user]);
 
   const loadWards = useCallback(() => {
+    if (demo) {
+      setWardsState({ institutionName: DEMO_INSTITUTION, wards: DEMO_WARDS });
+      return Promise.resolve();
+    }
     dropCached('family-wards');
     return cached('family-wards', getMyWards).then(
       value => { setWardsState(value); setWardsError(null); },
       cause => setWardsError(describeAuthError(cause, t('family.noPudimosCargarATus'))),
     );
-  }, []);
+  }, [demo]);
 
   // Back from "Agregar estudiante", or a student just confirmed.
   useFocusEffect(useCallback(() => { if (user) void loadWards(); }, [loadWards, user]));
 
-  const state = wardsState ?? keptWards ?? null;
+  const state = wardsState ?? (demo ? null : keptWards) ?? null;
   const wards = useMemo(() => state?.wards ?? [], [state]);
   const ward = wards.find(item => item.uid === selected) ?? wards[0] ?? null;
 
-  const loadOverview = useCallback((uid: string) => getWardOverview(uid).then(
+  const loadOverview = useCallback((uid: string) => (demo ? Promise.resolve(demoOverview(uid, Date.now())) : getWardOverview(uid)).then(
     (value) => {
       setOverviews(current => ({ ...current, [uid]: value }));
       setNow(Date.now());
       setOverviewError(null);
     },
     cause => setOverviewError(describeAuthError(cause, t('family.noPudimosCargarSuInformacion'))),
-  ), []);
+  ), [demo]);
 
   useEffect(() => {
     if (ward?.status === 'active') void loadOverview(ward.uid);
@@ -126,6 +133,7 @@ export default function FamilyScreen() {
 
   const leave = async () => {
     if (!ward || busy) return;
+    if (demo) { setLeaving(false); return; }
     setBusy(true);
     try {
       await leaveWard(ward.uid);
@@ -194,10 +202,20 @@ export default function FamilyScreen() {
           title={title}
           style={styles.header}
         />
+        {demo && (
+          <View style={styles.demoBanner}>
+            <Ionicons name="flask-outline" size={18} color={AppColors.accent} />
+            <ThemedText style={styles.demoText}>{t('family.vistaDePruebaConDatos')}</ThemedText>
+          </View>
+        )}
         {content}
         {tab === 'home' && (
-          <Pressable accessibilityRole="button" onPress={() => void signOut()} style={({ pressed }) => [styles.signOut, pressed && styles.pressed]}>
-            <ThemedText style={styles.signOutText}>{t('common.cerrarSesion')}</ThemedText>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => (demo ? (router.canGoBack() ? router.back() : router.replace('/hnt-admin')) : void signOut())}
+            style={({ pressed }) => [styles.signOut, pressed && styles.pressed]}
+          >
+            <ThemedText style={styles.signOutText}>{demo ? t('family.salirDeLaPrueba') : t('common.cerrarSesion')}</ThemedText>
           </Pressable>
         )}
       </ScrollView>
@@ -239,7 +257,7 @@ export default function FamilyScreen() {
         </View>
         {wards.length > 1 && <ThemedText style={styles.pickHint}>{t('family.consejoTocaDosVecesEl')}</ThemedText>}
         <View style={styles.pickActions}>
-          <HanetButton label={t('family.agregarEstudiante')} variant="accent" onPress={() => { setPicking(false); router.push('/family-link'); }} style={dialogStyles.action} />
+          <HanetButton label={t('family.agregarEstudiante')} variant="accent" disabled={demo} onPress={() => { setPicking(false); router.push('/family-link'); }} style={dialogStyles.action} />
           {!!ward && (
             <HanetButton label={t('family.dejarDeVerAName', { name })} variant="surface" onPress={() => { setPicking(false); setLeaving(true); }} style={dialogStyles.action} />
           )}
@@ -413,6 +431,8 @@ const styles = StyleSheet.create({
   waitingTitle: { ...AppType.headline, color: AppColors.textPrimary },
   waitingBody: { ...AppType.footnote, color: AppColors.textSecondary },
   footnote: { ...AppType.footnote, color: AppColors.textSecondary, textAlign: 'center' },
+  demoBanner: { flexDirection: 'row', alignItems: 'center', gap: AppSpacing.sm, padding: AppSpacing.md, marginBottom: AppSpacing.lg, borderRadius: AppRadii.lg, borderCurve: 'continuous', backgroundColor: AppColors.accentTint },
+  demoText: { ...AppType.footnote, flex: 1, color: AppColors.textPrimary },
   signOut: { alignSelf: 'center', paddingVertical: AppSpacing.md, paddingHorizontal: AppSpacing.lg, marginTop: AppSpacing.lg },
   signOutText: { ...AppType.footnote, color: AppColors.textSecondary, textDecorationLine: 'underline' },
   pressed: { opacity: 0.7 },

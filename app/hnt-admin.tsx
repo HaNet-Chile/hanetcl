@@ -322,6 +322,7 @@ export default function HntAdminScreen() {
           </View>
 
           <HanetButton label={t('hntAdmin.sistemaHanetUi')} variant="surface" onPress={() => router.push('/ui-showcase')} />
+          <HanetButton label={t('hntAdmin.probarHanetFamilias')} variant="surface" onPress={() => router.push({ pathname: '/family', params: { demo: '1' } })} />
           <HanetButton label={t('hntAdmin.verOnboarding')} variant="surface" onPress={() => router.push({ pathname: '/onboarding', params: { preview: '1' } })} />
 
           <AppStatusCard />
