@@ -1,6 +1,30 @@
 {
   "releases": [
     {
+      "version": "0.20.0-beta",
+      "date": "2026-11-30",
+      "title": "HaNet Familias (prueba)",
+      "items": [
+        "Nuevo en Configuraciones: Tu familia en HaNet. Invita a tu madre, padre o apoderado con un código que sirve una vez.",
+        "Si tienes 14 años o más, confirmas a quien use tu código antes de que vea algo, y puedes quitarlo cuando quieras.",
+        "Tu apoderado ve el Calendar del curso, las clases de hoy y tus notas cuando las destapas (o 24 horas después de publicadas). Tus entregas, tu actividad y el Feed del curso no se comparten.",
+        "Para apoderados: al unirte a HaNet, elige \"Tengo el código de mi estudiante\". HaNet Familias tiene su propia barra, con un botón para cambiar de estudiante.",
+        "La barra de abajo se achica mientras bajas por una página y vuelve al subir. En Inicio y Perfil puedes deslizar el dedo sobre ella para cambiar de uno a otro.",
+        "En la web del teléfono, tocar un campo ya no acerca la pantalla.",
+        "Mantener el dedo en un botón ya no selecciona su texto.",
+        "El Calendar muestra la fecha completa arriba y los tipos sin letras raras (\"Evaluación Sumativa\").",
+        "ClassHall muestra entero el nombre de asignaturas largas, como Historia, Geografía y Ciencias Sociales.",
+        "Un evento cuya foto no carga muestra su ícono en vez de un cuadro vacío.",
+        "Las reacciones del Feed con miles se leen con punto (12.345).",
+        "Los textos de la app dicen \"institución\" en vez de \"liceo\"."
+      ],
+      "highlights": [
+        "Tu familia en HaNet: invita a tu apoderado con un código desde Configuraciones.",
+        "Desde los 14 años confirmas a quien se vincula y puedes quitarlo.",
+        "Tu apoderado ve tus notas recién cuando las destapas, o 24 horas después."
+      ]
+    },
+    {
       "version": "0.19.7-beta",
       "date": "2026-11-30",
       "title": "",
