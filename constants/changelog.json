@@ -1,6 +1,21 @@
 {
   "releases": [
     {
+      "version": "0.19.7-beta",
+      "date": "2026-11-30",
+      "title": "",
+      "items": [
+        "iPhone: la cuenta regresiva de la prueba aparece 7 horas antes y ya no se apaga sola durante la noche.",
+        "iPhone: la cuenta regresiva trae una barra que se va llenando hasta la prueba y dice el día por su nombre.",
+        "iPhone: la cuenta regresiva se lee bien con la pantalla bloqueada en modo claro y tiene su versión para el Apple Watch.",
+        "iPhone: el widget \"HaNet: tu día\" mediano muestra también la clase que viene después y sigue al día una semana sin abrir la app."
+      ],
+      "highlights": [
+        "La cuenta regresiva de las pruebas en el iPhone ya no se apaga en la noche y trae una barra de progreso.",
+        "El widget mediano de \"HaNet: tu día\" muestra también tu clase siguiente."
+      ]
+    },
+    {
       "version": "0.19.6-beta",
       "date": "2026-11-30",
       "title": "",
