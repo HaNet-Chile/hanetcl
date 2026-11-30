@@ -1,4 +1,5 @@
 import { ThemedText } from '@/components/themed-text';
+import { tabBarScrollProps } from '@/services/tab-bar-minimize';
 import { PageHeader } from '@/components/ui/page-header';
 import { AppColors, AppRadii, AppSpacing, AppType } from '@/constants/design-tokens';
 import LICENSES from '@/constants/open-source-licenses.json';
@@ -23,7 +24,7 @@ export default function LicensesScreen() {
 
   return (
     <FrostedScreen style={styles.screen}>
-      <FlatList
+      <FlatList {...tabBarScrollProps}
         data={LICENSES.packages}
         keyExtractor={item => `${item.name}@${item.version}`}
         contentContainerStyle={withTopInset([styles.page, widePageStyle(wide, 'reading')], insets.top)}

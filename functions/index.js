@@ -99,6 +99,9 @@ Object.assign(exports, require("./panel-auth").build(getAdminApp));
 // Identity link through the institutional email.
 Object.assign(exports, require("./link").build(getAdminApp));
 
+// HaNet Familias: guardians linked by a code the student makes.
+Object.assign(exports, require("./family").build(getAdminApp));
+
 // Creates a pending identity-link request. Approval is intentionally separate
 // so knowing a RUT is never enough to claim an academic identity.
 exports.requestIdentityLink = onCall({ institutionGate: false }, async (request) => {
@@ -150,6 +153,9 @@ exports.requestIdentityLink = onCall({ institutionGate: false }, async (request)
 });
 
 const CLAIM_ROLES = ["Estudiante", "Directiva", "CEE", "Profesor", "Admin", "HNT"];
+// HaNet Familias (family.js): a guardian has no users/{uid} profile, only
+// guardianships/{uid}, and the token says so with its institution and no course.
+const GUARDIAN_ROLE = "Apoderado";
 
 // Copies role, courseId and institutionId from users/{uid} into the caller's
 // token. The hn-calendar rules cannot read hn-enrollmentdata, so they rely on
@@ -166,9 +172,13 @@ exports.syncMyClaims = onCall({ institutionGate: false }, async (request) => {
     .collection("users")
     .doc(uid)
     .get();
-  const profile = snapshot.exists ? snapshot.data() : {};
+  let profile = snapshot.exists ? snapshot.data() : {};
+  if (!snapshot.exists) {
+    const guardianship = (await getFirestore(adminApp, "hn-enrollmentdata").collection("guardianships").doc(uid).get()).data();
+    if (guardianship?.institutionId) profile = { role: GUARDIAN_ROLE, institutionId: guardianship.institutionId };
+  }
 
-  const role = CLAIM_ROLES.includes(profile.role) ? profile.role : "Estudiante";
+  const role = profile.role === GUARDIAN_ROLE || CLAIM_ROLES.includes(profile.role) ? profile.role : "Estudiante";
   // Kept verbatim: the client builds the collection name from these values.
   const institutionId = typeof profile.institutionId === "string"
     && /^[A-Za-z0-9_-]{1,128}$/.test(profile.institutionId)

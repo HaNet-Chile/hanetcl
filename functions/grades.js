@@ -170,6 +170,45 @@ function plan(hall) {
   return hall.plan || "comun";
 }
 
+// A student's published grades by subject: the plan común Halls of their
+// course and the electivos and dominios they are in. getMyGradeBook gives it
+// to the student, and HaNet Familias (family.js) to their guardian.
+async function gradeBookOf(getAdminApp, profile, institution) {
+  const halls = classhallDb(getAdminApp).collection("halls");
+  const [joined, course] = await Promise.all([
+    halls.where("memberUids", "array-contains", profile.uid).get(),
+    profile.courseId
+      ? halls.where("institutionId", "==", profile.institutionId).where("courseId", "==", profile.courseId).get()
+      : Promise.resolve({ docs: [] }),
+  ]);
+  const byId = new Map();
+  for (const doc of [...course.docs.filter(doc => plan(doc.data()) === "comun"), ...joined.docs]) {
+    const data = doc.data();
+    // A Hall the student teaches is not theirs to be graded in.
+    if (byId.has(doc.id) || data.teacherUid === profile.uid) continue;
+    byId.set(doc.id, doc);
+  }
+  const subjects = await Promise.all([...byId.values()].map(async (doc) => {
+    const data = doc.data();
+    return {
+      hallId: doc.id,
+      subject: data.subject,
+      plan: plan(data),
+      teacherName: data.teacherName || null,
+      grades: await publishedGradesOf(getAdminApp, doc.ref, profile.uid),
+    };
+  }));
+  subjects.sort((a, b) => String(a.subject).localeCompare(String(b.subject), "es"));
+  return {
+    courseId: profile.courseId || null,
+    institutionName: institution.name || null,
+    // The liceo's school year, if it set one: Notas splits the semesters there.
+    schoolYear: schoolYearOf(institution),
+    newGrades: subjects.reduce((sum, subject) => sum + subject.grades.filter(grade => !grade.seen).length, 0),
+    subjects,
+  };
+}
+
 function build(getAdminApp) {
   // The evaluation's grades for whoever puts them: every student of the Hall
   // with an account, with their grade if there is one.
@@ -352,40 +391,7 @@ function build(getAdminApp) {
       return { on: true, newGrades: Object.values(unseen).reduce((sum, count) => sum + count, 0) };
     }
 
-    const halls = classhallDb(getAdminApp).collection("halls");
-    const [joined, course] = await Promise.all([
-      halls.where("memberUids", "array-contains", profile.uid).get(),
-      profile.courseId
-        ? halls.where("institutionId", "==", profile.institutionId).where("courseId", "==", profile.courseId).get()
-        : Promise.resolve({ docs: [] }),
-    ]);
-    const byId = new Map();
-    for (const doc of [...course.docs.filter(doc => plan(doc.data()) === "comun"), ...joined.docs]) {
-      const data = doc.data();
-      // A Hall the student teaches is not theirs to be graded in.
-      if (byId.has(doc.id) || data.teacherUid === profile.uid) continue;
-      byId.set(doc.id, doc);
-    }
-    const subjects = await Promise.all([...byId.values()].map(async (doc) => {
-      const data = doc.data();
-      return {
-        hallId: doc.id,
-        subject: data.subject,
-        plan: plan(data),
-        teacherName: data.teacherName || null,
-        grades: await publishedGradesOf(getAdminApp, doc.ref, profile.uid),
-      };
-    }));
-    subjects.sort((a, b) => String(a.subject).localeCompare(String(b.subject), "es"));
-    return {
-      on: true,
-      courseId: profile.courseId || null,
-      institutionName: institution.name || null,
-      // The liceo's school year, if it set one: Notas splits the semesters there.
-      schoolYear: schoolYearOf(institution),
-      newGrades: subjects.reduce((sum, subject) => sum + subject.grades.filter(grade => !grade.seen).length, 0),
-      subjects,
-    };
+    return { on: true, ...(await gradeBookOf(getAdminApp, profile, institution)) };
   });
 
   // The student uncovered a grade.
@@ -426,4 +432,4 @@ async function removeEvaluationGrades(getAdminApp, hallId, evaluationRef) {
   await markUnseen(getAdminApp, hallId, evaluationRef.id, grades.docs.map(doc => doc.id), false);
 }
 
-module.exports = { build, gradesOn, unseenGradesByHall, removeEvaluationGrades, cleanGrade };
+module.exports = { build, gradesOn, gradeBookOf, unseenGradesByHall, removeEvaluationGrades, cleanGrade };

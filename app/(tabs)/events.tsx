@@ -1,4 +1,5 @@
 import { TAB_BAR_CLEARANCE } from '@/components/AppTabBar';
+import { tabBarScrollProps } from '@/services/tab-bar-minimize';
 import { EVENTS_DISCLAIMER, EventCard, EventsMarquee, FeaturedEventCard, HNE_ICONS, PageDots } from '@/components/events/event-ui';
 import { useEventBar } from '@/components/events/event-bar-store';
 import { EventsSkeleton } from '@/components/skeletons';
@@ -227,7 +228,7 @@ export default function EventsScreen() {
 
   return (
     <FrostedScreen style={styles.container}>
-      <FlatList
+      <FlatList {...tabBarScrollProps}
         // A list can't change its columns once drawn: a new one per count.
         key={`columns-${columns}`}
         numColumns={columns}

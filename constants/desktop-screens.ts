@@ -128,10 +128,15 @@ export const DESKTOP_SCREENS: Record<string, DesktopScreen> = {
   'edit-profile': { layout: 'sheet' },
   'whats-new': { layout: 'reading' },
   'security': { layout: 'reading' },
+  'family-settings': { layout: 'reading' },
   'licenses': { layout: 'reading' },
   'hnt-admin': { layout: 'reading' },
   'ui-showcase': { layout: 'reading' },
   'share': { layout: 'native' },
+
+  // HaNet Familias (the guardian's own space, with its own bottom bar)
+  'family': { layout: 'full' },
+  'family-link': { layout: 'entry' },
 };
 
 /** The URL of a screen's file: "(tabs)/index" is "/", "tools/index" is "/tools". */

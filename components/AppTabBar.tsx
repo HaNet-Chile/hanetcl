@@ -34,7 +34,10 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
+import { resetTabBarMinimized, setTabBarMinimized, tabBarMinimized } from '@/services/tab-bar-minimize';
 import Svg, { Path } from 'react-native-svg';
 import { t } from '@/i18n';
 
@@ -74,8 +77,9 @@ function MotionTab({ active, back = false, icon, label, onPress, onBack }: { act
     backness.value = reduceMotion ? withTiming(destination, { duration: 100 }) : withSpring(destination, TAB_SPRING);
   }, [back, backness, reduceMotion]);
 
+  // While a page scrolls down the bar shrinks and the lit tab drops its label.
   const pillStyle = useAnimatedStyle(() => {
-    const tabWidth = 44 + progress.value * (labelWidth + 18);
+    const tabWidth = 44 + progress.value * (1 - tabBarMinimized.value) * (labelWidth + 18);
     return { width: tabWidth + (BACK_WIDTH - tabWidth) * backness.value };
   });
   // One fill for the active tab and for "Volver": going from one to the other it stays lit.
@@ -97,7 +101,7 @@ function MotionTab({ active, back = false, icon, label, onPress, onBack }: { act
     ],
   }));
   const labelStyle = useAnimatedStyle(() => {
-    const shown = progress.value * (1 - backness.value);
+    const shown = progress.value * (1 - backness.value) * (1 - tabBarMinimized.value);
     return {
       width: shown * (labelWidth + 18),
       opacity: interpolate(shown, [0, 0.25, 1], [0, 0, 1]),
@@ -379,13 +383,70 @@ export function AppTabBar({ onBack, onHome, onProfile, active = null, center, co
 
   // Only plain values go into the worklets; `panel` carries React elements.
   const hasPanel = !!panel;
+  // Scrolling down shrinks the whole bar a little toward the bottom edge.
   const cardStyle = useAnimatedStyle(() => {
-    if (!hasPanel) return { width: interpolate(morph.value, [0, 1], [barWidth, searchWidth]), height: BAR_HEIGHT };
+    const shrink = [
+      { translateY: interpolate(tabBarMinimized.value, [0, 1], [0, 6], Extrapolation.CLAMP) },
+      { scale: interpolate(tabBarMinimized.value, [0, 1], [1, 0.88], Extrapolation.CLAMP) },
+    ];
+    if (!hasPanel) return { width: interpolate(morph.value, [0, 1], [barWidth, searchWidth]), height: BAR_HEIGHT, transform: shrink };
     return {
       width: interpolate(reveal.value, [0, 1], [barWidth, panelWidth]),
       height: BAR_HEIGHT + Math.max(0, reveal.value) * panelHeight,
+      transform: shrink,
     };
   });
+
+  // An open search or menu always has the bar full.
+  React.useEffect(() => {
+    if (open || panelOpen) setTabBarMinimized(0);
+  }, [open, panelOpen]);
+
+  // Scrubbing, like the native bar: a finger dragged along the bar lights
+  // Inicio, the middle (nothing) or Perfil as it passes, with a tick on each,
+  // and goes to the one it is let go on. Only on the two tab roots, where the
+  // left button is Inicio and not "Volver".
+  type Spot = 'home' | 'profile' | null;
+  const [scrub, setScrub] = React.useState<{ spot: Spot } | null>(null);
+  const canScrub = !compact && !onBack && !open && !panelOpen;
+  // 0 Inicio, 1 the middle, 2 Perfil; -1 no drag. Kept on the UI thread so a tick fires once per spot.
+  const lastSpot = useSharedValue(-1);
+  const SPOTS: Spot[] = ['home', null, 'profile'];
+  const scrubTo = (index: number, moved: boolean) => {
+    if (moved && Platform.OS === 'ios') void Haptics.selectionAsync();
+    setScrub({ spot: SPOTS[index] ?? null });
+  };
+  const scrubEnd = (index: number) => {
+    setScrub(null);
+    const spot = SPOTS[index] ?? null;
+    if (!spot || spot === active) return;
+    if (Platform.OS === 'ios') void Haptics.selectionAsync();
+    (spot === 'home' ? onHome : onProfile)();
+  };
+  const scrubStart = () => setTabBarMinimized(0);
+  const scrubGesture = Gesture.Pan()
+    .enabled(canScrub)
+    .activeOffsetX([-8, 8])
+    .failOffsetY([-14, 14])
+    .onStart((event) => {
+      const spot = event.x < barWidth / 3 ? 0 : event.x > (barWidth * 2) / 3 ? 2 : 1;
+      lastSpot.set(spot);
+      scheduleOnRN(scrubStart);
+      scheduleOnRN(scrubTo, spot, false);
+    })
+    .onUpdate((event) => {
+      const spot = event.x < barWidth / 3 ? 0 : event.x > (barWidth * 2) / 3 ? 2 : 1;
+      if (spot === lastSpot.get()) return;
+      lastSpot.set(spot);
+      scheduleOnRN(scrubTo, spot, true);
+    })
+    .onFinalize((_event, success) => {
+      const spot = lastSpot.get();
+      lastSpot.set(-1);
+      if (spot < 0) return;
+      scheduleOnRN(scrubEnd, success ? spot : 1);
+    });
+  const lit = scrub ? scrub.spot : active;
   // Centered on the card while it widens, so the content opens from the middle.
   const panelStyle = useAnimatedStyle(() => ({
     left: (interpolate(reveal.value, [0, 1], [barWidth, panelWidth]) - panelWidth) / 2,
@@ -461,6 +522,7 @@ export function AppTabBar({ onBack, onHome, onProfile, active = null, center, co
           </View>
         )}
         {panel && <Animated.View pointerEvents="none" style={[styles.panelDivider, dividerStyle]} />}
+        <GestureDetector gesture={scrubGesture}>
         <Animated.View style={[styles.controlsRow, controlsRowStyle]}>
         <Animated.View style={[styles.controlsLayer, controlsStyle]} pointerEvents={open ? 'none' : 'auto'}>
         <View style={styles.tabControls}>
@@ -475,7 +537,7 @@ export function AppTabBar({ onBack, onHome, onProfile, active = null, center, co
               <ThemedText maxFontSizeMultiplier={TAB_TEXT_MAX_SCALE} style={styles.createText}>{t('common.volver')}</ThemedText>
             </Pressable>
           ) : null) : (
-            <MotionTab active={active === 'home'} back={!!onBack} icon="home" label={t('layout.inicio')} onPress={onHome} onBack={onBack} />
+            <MotionTab active={lit === 'home'} back={!!onBack} icon="home" label={t('layout.inicio')} onPress={onHome} onBack={onBack} />
           )}
 
           {(!compact || hasCenter) && (
@@ -493,7 +555,7 @@ export function AppTabBar({ onBack, onHome, onProfile, active = null, center, co
             </View>
           )}
 
-          {!compact && <MotionTab active={active === 'profile'} icon="user" label={t('layout.perfil')} onPress={onProfile} />}
+          {!compact && <MotionTab active={lit === 'profile'} icon="user" label={t('layout.perfil')} onPress={onProfile} />}
         </View>
         </Animated.View>
 
@@ -528,6 +590,7 @@ export function AppTabBar({ onBack, onHome, onProfile, active = null, center, co
           </Animated.View>
         )}
         </Animated.View>
+        </GestureDetector>
       </TabBarSurface>
       </Animated.View>
     </Animated.View>
@@ -603,6 +666,9 @@ export function GlobalTabBar() {
     if (searchRoute.current !== pathname && (bar.searchOpen || bar.query)) eventBar.closeSearch();
     searchRoute.current = pathname;
   }, [bar.query, bar.searchOpen, pathname]);
+
+  // Every screen starts with the bar full.
+  React.useEffect(() => { resetTabBarMinimized(); }, [pathname]);
 
   // The Calendar's menu belongs to the Calendar too, and the Aniversario's to it.
   React.useEffect(() => {

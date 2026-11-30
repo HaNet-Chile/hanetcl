@@ -1,4 +1,5 @@
 import { ThemedText } from '@/components/themed-text';
+import { tabBarScrollProps } from '@/services/tab-bar-minimize';
 import { OrganizedEventRow } from '@/components/organize/organize-ui';
 import { FrostedScreen, withTopInset } from '@/components/ui/frosted-screen';
 import { HanetButton } from '@/components/ui/hanet-button';
@@ -51,7 +52,7 @@ export default function OrganizedEventsScreen() {
 
   return (
     <FrostedScreen style={styles.screen}>
-      <ScrollView contentContainerStyle={withTopInset([styles.page, widePageStyle(wide, 'reading')], insets.top)} showsVerticalScrollIndicator={false}>
+      <ScrollView {...tabBarScrollProps} contentContainerStyle={withTopInset([styles.page, widePageStyle(wide, 'reading')], insets.top)} showsVerticalScrollIndicator={false}>
         <PageHeader
           eyebrow={t('organize.organizar')}
           title={t('organize.eventos')}

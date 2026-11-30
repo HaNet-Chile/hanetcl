@@ -1,4 +1,5 @@
-import { AppColors, AppTheme, AppSpacing, AppType } from '@/constants/design-tokens';
+import { AppColors, AppSpacing, AppType } from '@/constants/design-tokens';
+import { tabBarScrollProps } from '@/services/tab-bar-minimize';
 import React, { useState, useRef, useEffect, useCallback, useLayoutEffect } from 'react';
 import { View, StyleSheet, Pressable, ScrollView, Platform, RefreshControl, type ScrollViewInstance, type ViewInstance } from 'react-native';
 import { FrostedScreen, useFrostedInset, withTopInset } from '@/components/ui/frosted-screen';
@@ -651,12 +652,12 @@ export default function CalendarScreen() {
       <View style={styles.daySelectorWrap}>
         <GlassContainer spacing={GLASS_SPACING} style={styles.daySelector}>
           {weekDays.map((day, index) => (
-            <GlassView key={index} glassEffectStyle="regular" colorScheme={AppTheme.scheme} style={[styles.dayChip, styles.dayChipGlass]} />
+            <GlassView key={index} glassEffectStyle="regular" colorScheme="dark" style={[styles.dayChip, styles.dayChipGlass]} />
           ))}
           <AnimatedGlassView
             pointerEvents="none"
             glassEffectStyle="regular"
-            colorScheme={AppTheme.scheme}
+            colorScheme="dark"
             tintColor={AppColors.controlActive}
             style={[styles.dayIndicator, styles.dayIndicatorGlass, glassIndicatorStyle]}
           />
@@ -862,7 +863,7 @@ function DailyTimeline({ isAdmin, events, blocks, change, canManageChanges, refr
   const top = useFrostedInset();
   if (events.length === 0 && blocks.length === 0 && !change) {
     return (
-      <ScrollView
+      <ScrollView {...tabBarScrollProps}
         contentContainerStyle={withTopInset([styles.timelineScroll, styles.emptyContainer], top)}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={AppColors.success} colors={[AppColors.success]} progressViewOffset={top} />}
@@ -882,7 +883,7 @@ function DailyTimeline({ isAdmin, events, blocks, change, canManageChanges, refr
   const cutIndex = cut === null ? -1 : items.findIndex(item => item.minute >= cut);
 
   return (
-    <ScrollView
+    <ScrollView {...tabBarScrollProps}
       contentContainerStyle={withTopInset(styles.timelineScroll, top)}
       showsVerticalScrollIndicator={false}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={AppColors.success} colors={[AppColors.success]} progressViewOffset={top} />}

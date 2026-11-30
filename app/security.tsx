@@ -1,4 +1,5 @@
 import { ThemedText } from '@/components/themed-text';
+import { tabBarScrollProps } from '@/services/tab-bar-minimize';
 import { NotificationRow } from '@/components/notifications/notification-row';
 import { DeviceRow } from '@/components/settings/device-row';
 import { SettingsGroup, SettingsLinkRow, SettingsNote } from '@/components/settings/settings-list';
@@ -89,7 +90,7 @@ export default function SecurityScreen() {
 
   return (
     <FrostedScreen style={styles.screen}>
-      <ScrollView ref={pageScroll} contentContainerStyle={withTopInset([styles.page, widePageStyle(wide, 'reading')], insets.top)} showsVerticalScrollIndicator={false}>
+      <ScrollView {...tabBarScrollProps} ref={pageScroll} contentContainerStyle={withTopInset([styles.page, widePageStyle(wide, 'reading')], insets.top)} showsVerticalScrollIndicator={false}>
         <PageHeader
           eyebrow={t('common.configuraciones')}
           title={t('security.seguridad')}

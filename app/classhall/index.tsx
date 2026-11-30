@@ -1,4 +1,5 @@
 import { TAB_BAR_CLEARANCE } from '@/components/AppTabBar';
+import { tabBarScrollProps } from '@/services/tab-bar-minimize';
 import { HallListSkeleton } from '@/components/skeletons';
 import { GradesTile } from '@/components/grades/grades-tile';
 import { daysUntil } from '@/components/classhall/hall-ui';
@@ -201,7 +202,7 @@ export default function ClassHallScreen() {
 
   return (
     <FrostedScreen style={styles.container}>
-      <ScrollView ref={pageScroll} contentContainerStyle={withTopInset([styles.content, wide && styles.contentWide], insets.top)} showsVerticalScrollIndicator={false}>
+      <ScrollView {...tabBarScrollProps} ref={pageScroll} contentContainerStyle={withTopInset([styles.content, wide && styles.contentWide], insets.top)} showsVerticalScrollIndicator={false}>
         {!wide && (
         <View style={styles.topBar}>
           <ThemedText style={styles.brand}>HaNet <ThemedText style={styles.brandSmall}>ClassHall</ThemedText></ThemedText>

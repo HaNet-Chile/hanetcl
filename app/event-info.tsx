@@ -1,4 +1,5 @@
 import { AppColors, AppRadii, AppSpacing, AppTouch } from '@/constants/design-tokens';
+import { tabBarScrollProps } from '@/services/tab-bar-minimize';
 import { EventDetailSkeleton } from '@/components/skeletons';
 import { AlertModal } from '@/components/ui/alert-modal';
 import React, { useCallback, useEffect, useState } from 'react';
@@ -326,7 +327,7 @@ export default function EventInfoScreen() {
 
   return (
     <FrostedScreen style={styles.container}>
-      <ScrollView
+      <ScrollView {...tabBarScrollProps}
         style={styles.scroll}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={withTopInset([styles.scrollContent, widePageStyle(wide, 'reading'), { paddingBottom: insets.bottom + 132 }], insets.top)}

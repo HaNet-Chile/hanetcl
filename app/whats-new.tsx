@@ -1,4 +1,5 @@
 import { ThemedText } from '@/components/themed-text';
+import { tabBarScrollProps } from '@/services/tab-bar-minimize';
 import { PageHeader } from '@/components/ui/page-header';
 import { APP_VERSION_LABEL } from '@/constants/app-version';
 import CHANGELOG from '@/constants/changelog.json';
@@ -26,7 +27,7 @@ export default function WhatsNewScreen() {
   const wide = useWide();
   return (
     <FrostedScreen style={styles.screen}>
-      <FlatList
+      <FlatList {...tabBarScrollProps}
         data={CHANGELOG.releases}
         keyExtractor={item => item.version}
         contentContainerStyle={withTopInset([styles.page, widePageStyle(wide, 'reading')], insets.top)}

@@ -1,4 +1,5 @@
 import { TAB_BAR_CLEARANCE } from '@/components/AppTabBar';
+import { tabBarScrollProps } from '@/services/tab-bar-minimize';
 import { EventDetailSkeleton } from '@/components/skeletons';
 import { eventBar } from '@/components/events/event-bar-store';
 import { EventGlow } from '@/components/events/event-glow';
@@ -198,7 +199,7 @@ export default function EventDetailScreen() {
 
   return (
     <FrostedScreen style={styles.container}>
-      <ScrollView ref={list => { scroll.current = list; pageScroll(list); }} contentContainerStyle={[styles.content, wide && styles.contentWide, { paddingTop: insets.top }]} showsVerticalScrollIndicator={false}>
+      <ScrollView {...tabBarScrollProps} ref={list => { scroll.current = list; pageScroll(list); }} contentContainerStyle={[styles.content, wide && styles.contentWide, { paddingTop: insets.top }]} showsVerticalScrollIndicator={false}>
         <EventGlow position="top" colors={event.palette} />
         <EventGlow position="bottom" colors={event.palette} />
         <View style={styles.topBar}>

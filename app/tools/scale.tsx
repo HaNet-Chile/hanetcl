@@ -1,4 +1,5 @@
 import { ThemedText } from '@/components/themed-text';
+import { tabBarScrollProps } from '@/services/tab-bar-minimize';
 import { PageHeader } from '@/components/ui/page-header';
 import { HanetButton } from '@/components/ui/hanet-button';
 import { HanetChip } from '@/components/ui/hanet-chip';
@@ -95,7 +96,7 @@ export default function ScaleScreen() {
 
   return (
     <FrostedScreen style={styles.screen}>
-      <KeyboardScroll contentContainerStyle={withTopInset([styles.page, widePageStyle(layout.wide)], insets.top)} showsVerticalScrollIndicator={false}>
+      <KeyboardScroll {...tabBarScrollProps} contentContainerStyle={withTopInset([styles.page, widePageStyle(layout.wide)], insets.top)} showsVerticalScrollIndicator={false}>
         <PageHeader eyebrow={t('common.herramientas')} title={t('tools.scale.escalaDeNotas')} intro={t('tools.scale.convierteLosPuntosDeUna')} />
 
         <WideColumns

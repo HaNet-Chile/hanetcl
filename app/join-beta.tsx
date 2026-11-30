@@ -2,6 +2,7 @@ import { OnboardingProgress } from '@/components/OnboardingProgress';
 import { ThemedText } from '@/components/themed-text';
 import { AppColors, AppRadii, AppSpacing, AppTouch } from '@/constants/design-tokens';
 import { describeAuthError, getOnboardingStep, redeemInviteCode, routeForStep, useSession } from '@/services/auth-service';
+import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
@@ -185,6 +186,16 @@ export default function JoinBetaScreen() {
               </ThemedText>
             </View>
           </View>
+
+          {/* HaNet Familias: a guardian brings their student's code instead of these words. */}
+          <Pressable accessibilityRole="button" onPress={() => router.push('/family-link')} style={({ pressed }) => [styles.family, pressed && styles.pressed]}>
+            <Ionicons name="people-outline" size={22} color={AppColors.textPrimary} />
+            <View style={styles.flex}>
+              <ThemedText style={styles.familyTitle}>{t('joinBeta.tengoElCodigoDeMi')}</ThemedText>
+              <ThemedText style={styles.familyText}>{t('joinBeta.paraMadresPadresYApoderados')}</ThemedText>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={AppColors.textSecondary} />
+          </Pressable>
 
           <Pressable accessibilityRole="button" onPress={useAnotherAccount} style={({ pressed }) => [styles.switchAccount, pressed && styles.pressed]}>
             <ThemedText style={styles.switchAccountText}>{t('joinBeta.usarOtraCuenta')}</ThemedText>
@@ -381,6 +392,29 @@ const styles = StyleSheet.create({
     lineHeight: 17,
     letterSpacing: -0.3,
     color: AppColors.textPrimary,
+  },
+  family: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: AppSpacing.md,
+    padding: AppSpacing.lg,
+    borderRadius: AppRadii.xl,
+    borderCurve: 'continuous',
+    backgroundColor: AppColors.surface,
+  },
+  familyTitle: {
+    fontFamily: 'DMSans_700Bold',
+    fontSize: 15,
+    lineHeight: 20,
+    letterSpacing: -0.3,
+    color: AppColors.textPrimary,
+  },
+  familyText: {
+    fontFamily: 'DMSans_500Medium',
+    fontSize: 13,
+    lineHeight: 17,
+    letterSpacing: -0.2,
+    color: AppColors.textSecondary,
   },
   switchAccount: {
     minHeight: AppTouch.minimum,

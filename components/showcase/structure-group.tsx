@@ -15,6 +15,7 @@ import { AppColors, AppPressed } from '@/constants/design-tokens';
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet } from 'react-native';
 import { SearchRow } from '@/components/search/search-row';
+import { useRouter } from 'expo-router';
 import { t } from '@/i18n';
 import React, { useState } from 'react';
 
@@ -32,6 +33,14 @@ export function StructureGroup() {
   return (
     <>
       <GroupTitle>Estructura</GroupTitle>
+
+      <Section
+        title="Barra de HaNet Familias"
+        description="La barra del apoderado, hecha con expo-glass-tabs: la cápsula flotante de Liquid Glass de iOS 26, con la selección que se desliza, el arrastre con el dedo y las etiquetas que se esconden al bajar. El último botón cambia de estudiante: un toque abre la lista, dos toques seguidos pasan al siguiente. Ocupa el ancho de la pantalla, así que se prueba en la vista de prueba."
+        source="components/family/family-tab-bar.tsx · FamilyTabBar"
+      >
+        <FamilyBarDemo />
+      </Section>
 
       <Section
         title="Encabezado de página"
@@ -173,3 +182,13 @@ const showcaseStyles = StyleSheet.create({
     backgroundColor: AppColors.surface,
   },
 });
+
+/** The guardian's bar spans the screen: it opens HaNet Familias with sample students. */
+function FamilyBarDemo() {
+  const router = useRouter();
+  return (
+    <Stage>
+      <HanetButton label="Abrir la vista de prueba" variant="surface" onPress={() => router.push({ pathname: '/family', params: { demo: '1' } })} />
+    </Stage>
+  );
+}

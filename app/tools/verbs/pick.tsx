@@ -1,4 +1,5 @@
 import { ThemedText } from '@/components/themed-text';
+import { tabBarScrollProps } from '@/services/tab-bar-minimize';
 import { typeLabel } from '@/components/tools/verb-ui';
 import { HanetChip } from '@/components/ui/hanet-chip';
 import { PageHeader } from '@/components/ui/page-header';
@@ -97,7 +98,7 @@ export default function PickVerbsScreen() {
 
   return (
     <FrostedScreen style={styles.screen}>
-      <FlatList
+      <FlatList {...tabBarScrollProps}
         data={shown}
         keyExtractor={verb => verb.infinitive}
         keyboardShouldPersistTaps="handled"

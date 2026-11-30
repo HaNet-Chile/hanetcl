@@ -1,4 +1,5 @@
 import { gradeMeta, NewGradesBanner } from '@/components/classhall/grades-ui';
+import { tabBarScrollProps } from '@/services/tab-bar-minimize';
 import { GradesLocked } from '@/components/grades/grades-lock';
 import { ThemedText } from '@/components/themed-text';
 import { PageHeader } from '@/components/ui/page-header';
@@ -82,7 +83,7 @@ export default function SubjectGradesScreen() {
 
   return (
     <FrostedScreen style={styles.screen}>
-      <ScrollView contentContainerStyle={withTopInset([styles.page, widePageStyle(wide)], insets.top)} showsVerticalScrollIndicator={false}>
+      <ScrollView {...tabBarScrollProps} contentContainerStyle={withTopInset([styles.page, widePageStyle(wide)], insets.top)} showsVerticalScrollIndicator={false}>
         <PageHeader
           eyebrow={t('classhall.evaluation.notas')}
           title={subject || 'Asignatura'}
