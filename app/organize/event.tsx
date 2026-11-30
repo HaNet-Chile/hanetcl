@@ -1,4 +1,5 @@
 import { ThemedText } from '@/components/themed-text';
+import { tabBarScrollProps } from '@/services/tab-bar-minimize';
 import { organizeCenter, scanHref } from '@/components/organize/organize-bar';
 import { ArrivalCounter, eventArrivals, useTicketTotals } from '@/components/organize/organize-ui';
 import { SettingsGroup, SettingsLinkRow } from '@/components/settings/settings-list';
@@ -168,7 +169,7 @@ export default function OrganizedEventScreen() {
 
   return (
     <FrostedScreen style={styles.screen}>
-      <ScrollView contentContainerStyle={withTopInset([styles.page, widePageStyle(wide)], insets.top)} showsVerticalScrollIndicator={false}>
+      <ScrollView {...tabBarScrollProps} contentContainerStyle={withTopInset([styles.page, widePageStyle(wide)], insets.top)} showsVerticalScrollIndicator={false}>
         <PageHeader
           eyebrow={eventWhen(event)}
           title={event.title}

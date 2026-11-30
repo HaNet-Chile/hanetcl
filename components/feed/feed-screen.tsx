@@ -1,4 +1,5 @@
 import { TAB_BAR_CLEARANCE } from '@/components/AppTabBar';
+import { tabBarScrollProps } from '@/services/tab-bar-minimize';
 import { WIDE_PAGE, useWide } from '@/components/ui/wide-page';
 import { useContentWidth } from '@/hooks/use-desktop-layout';
 import { eventBar, useEventBar } from '@/components/events/event-bar-store';
@@ -259,7 +260,7 @@ export function FeedScreen({ tag, title }: { tag?: string; title?: string }) {
 
   return (
     <FrostedScreen style={styles.container}>
-      <FlatList
+      <FlatList {...tabBarScrollProps}
         ref={list}
         data={visible}
         keyExtractor={item => item.id}

@@ -1,4 +1,5 @@
 import { TAB_BAR_CLEARANCE } from '@/components/AppTabBar';
+import { tabBarScrollProps } from '@/services/tab-bar-minimize';
 import { HallSkeleton } from '@/components/skeletons';
 import { HALL_ICONS, HallPill, HallTile, TopBarButton, hallLongDate, hallShortDate, hallStyles } from '@/components/classhall/hall-ui';
 import { ThemedText } from '@/components/themed-text';
@@ -152,7 +153,7 @@ export default function HallEvaluationScreen() {
 
   return (
     <FrostedScreen style={styles.container}>
-      <ScrollView contentContainerStyle={withTopInset([styles.content, widePageStyle(wide)], insets.top)} showsVerticalScrollIndicator={false}>
+      <ScrollView {...tabBarScrollProps} contentContainerStyle={withTopInset([styles.content, widePageStyle(wide)], insets.top)} showsVerticalScrollIndicator={false}>
         <View style={hallStyles.topBar}>
           <TopBarButton icon={HALL_ICONS.back} label={t('common.volver')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/classhall'))} />
           <ThemedText numberOfLines={1} style={styles.topTitle}>{t('classhall.evaluation.contenidosAEvaluar')}</ThemedText>

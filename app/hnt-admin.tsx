@@ -1,4 +1,5 @@
 import { TAB_BAR_CLEARANCE } from '@/components/AppTabBar';
+import { tabBarScrollProps } from '@/services/tab-bar-minimize';
 import { HanetDialog, HanetDialogActions, dialogStyles } from '@/components/ui/hanet-dialog';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { InstitutionMembers } from '@/components/admin/InstitutionMembers';
@@ -316,7 +317,7 @@ export default function HntAdminScreen() {
   return (
     <FrostedScreen style={styles.container}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={withTopInset([styles.scrollContent, widePageStyle(wide, 'reading')], insets.top)} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <ScrollView {...tabBarScrollProps} contentContainerStyle={withTopInset([styles.scrollContent, widePageStyle(wide, 'reading')], insets.top)} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <View style={styles.topBar}>
             <ThemedText accessibilityRole="header" style={styles.topBarTitle}>{t('index.panelHnt')}</ThemedText>
           </View>

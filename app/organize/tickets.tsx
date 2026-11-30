@@ -1,4 +1,5 @@
 import { ThemedText } from '@/components/themed-text';
+import { tabBarScrollProps } from '@/services/tab-bar-minimize';
 import { FrostedScreen, withTopInset } from '@/components/ui/frosted-screen';
 import { HanetButton } from '@/components/ui/hanet-button';
 import { HanetChip } from '@/components/ui/hanet-chip';
@@ -116,7 +117,7 @@ export default function EventTicketsScreen() {
 
   return (
     <FrostedScreen style={styles.screen}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={withTopInset([styles.page, widePageStyle(wide, 'reading')], insets.top)} showsVerticalScrollIndicator={false}>
+      <ScrollView {...tabBarScrollProps} keyboardShouldPersistTaps="handled" contentContainerStyle={withTopInset([styles.page, widePageStyle(wide, 'reading')], insets.top)} showsVerticalScrollIndicator={false}>
         <PageHeader eyebrow={event?.title} title={t('organize.entradas')} intro={list ? t('organize.issuedEmitidasUsedLlegaron', { issued: list.totals.issued, used: list.totals.used }) : undefined} />
         <View style={styles.search}>
           <Ionicons name="search" size={18} color={AppColors.textSecondary} />

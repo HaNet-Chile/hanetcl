@@ -1,4 +1,5 @@
 import { TAB_BAR_CLEARANCE } from '@/components/AppTabBar';
+import { tabBarScrollProps } from '@/services/tab-bar-minimize';
 import { BlockEditor } from '@/components/schedule/block-editor';
 import { HallSkeleton } from '@/components/skeletons';
 import { useSideNav } from '@/hooks/use-desktop-layout';
@@ -388,7 +389,7 @@ export default function HallScreen() {
 
   return (
     <FrostedScreen style={styles.container}>
-      <ScrollView contentContainerStyle={wide ? styles.wideContent : withTopInset(styles.content, insets.top)} showsVerticalScrollIndicator={false}>
+      <ScrollView {...tabBarScrollProps} contentContainerStyle={wide ? styles.wideContent : withTopInset(styles.content, insets.top)} showsVerticalScrollIndicator={false}>
         {/* Beside the side navigation (wide web window) the theme runs across the top. */}
         {wide && hall && <HallBanner hall={hall} />}
         <View style={wide ? styles.wideInner : styles.stack}>

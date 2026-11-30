@@ -1,4 +1,5 @@
 import { TAB_BAR_CLEARANCE } from '@/components/AppTabBar';
+import { tabBarScrollProps } from '@/services/tab-bar-minimize';
 import { ActivityList, GroupIcon, SectionTitle } from '@/components/anniversary/anniversary-ui';
 import { FlexText } from '@/components/anniversary/flex-text';
 import { ThemedText } from '@/components/themed-text';
@@ -67,7 +68,7 @@ export default function AnniversaryActivities() {
 
   return (
     <FrostedScreen style={styles.container}>
-      <ScrollView contentContainerStyle={[styles.content, widePageStyle(wide), { paddingTop: insets.top + (wide ? 28 : AppSpacing.xl) }]} showsVerticalScrollIndicator={false}>
+      <ScrollView {...tabBarScrollProps} contentContainerStyle={[styles.content, widePageStyle(wide), { paddingTop: insets.top + (wide ? 28 : AppSpacing.xl) }]} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
           {!!anniversary && <ThemedText style={styles.kicker}>{anniversary.title}</ThemedText>}
           <FlexText accessibilityRole="header" style={styles.title}>{t('anniversary.activities.actividades')}</FlexText>

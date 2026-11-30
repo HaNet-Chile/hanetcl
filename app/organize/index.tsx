@@ -1,4 +1,5 @@
 import { ThemedText } from '@/components/themed-text';
+import { tabBarScrollProps } from '@/services/tab-bar-minimize';
 import { organizeCenter } from '@/components/organize/organize-bar';
 import { OrganizedEventRow, TodayEventCard } from '@/components/organize/organize-ui';
 import { SettingsGroup, SettingsLinkRow } from '@/components/settings/settings-list';
@@ -156,7 +157,7 @@ export default function OrganizeScreen() {
 
   return (
     <FrostedScreen style={styles.screen}>
-      <ScrollView contentContainerStyle={withTopInset([styles.page, widePageStyle(wide)], insets.top)} showsVerticalScrollIndicator={false}>
+      <ScrollView {...tabBarScrollProps} contentContainerStyle={withTopInset([styles.page, widePageStyle(wide)], insets.top)} showsVerticalScrollIndicator={false}>
         <PageHeader eyebrow={role ?? undefined} title={t('organize.organizar')} intro={t('organize.eventosEntradasAvisosYVotaciones')} />
         {wide ? (
           <WideColumns

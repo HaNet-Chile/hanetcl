@@ -1,4 +1,5 @@
 import * as Haptics from 'expo-haptics';
+import { tabBarScrollStep } from '@/services/tab-bar-minimize';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { Gesture } from 'react-native-gesture-handler';
@@ -91,6 +92,8 @@ export function usePullDown({ edge, threshold, enabled, onTrigger }: Options): P
     onScroll: event => {
       const y = event.contentOffset.y;
       const end = Math.max(0, event.contentSize.height - event.layoutMeasurement.height);
+      // The floating bar shrinks while the page scrolls down (services/tab-bar-minimize.ts).
+      tabBarScrollStep(y, end);
       // Past the edge is negative here; 0 at it.
       const offset = edge === 'start' ? y : end - y;
       fromEdge.set(Math.max(0, offset));
