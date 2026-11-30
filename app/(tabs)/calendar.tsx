@@ -582,7 +582,7 @@ export default function CalendarScreen() {
               onPress={event => openMonth(pointOf(event))}
               style={({ pressed }) => [styles.headerTitleButton, pressed && styles.pressed]}
             >
-              <ThemedText accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.headerTitle, styles.headerTitleFit]}>{currentDayInfo.fullDate}</ThemedText>
+              <ThemedText accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.headerTitle, styles.headerTitleFit, webTitleFit(currentDayInfo.fullDate)]}>{currentDayInfo.fullDate}</ThemedText>
               <CustomIcon name="calendar" size={16} color={AppColors.textSecondary} />
             </Pressable>
             <View style={styles.headerLinks}>
@@ -1001,6 +1001,15 @@ function BlockCard({ block, events, isAdmin, fate = 'normal', endsAt = null }: {
   );
 }
 
+// The web has no adjustsFontSizeToFit: on a phone the date lost its end
+// ("Mañana, 26 de Noviembre, …"). The same shrink, from the window's width
+// minus the arrows and the icon, down to the same 75 %.
+function webTitleFit(text: string) {
+  if (Platform.OS !== 'web') return null;
+  const per = (text.length * 0.55).toFixed(1);
+  return { fontSize: `clamp(13.5px, calc((100vw - 150px) / ${per}), 18px)` as unknown as number }; // i18n-ignore: CSS, not interface text
+}
+
 function ClassCard({ id, title, time, desc, isAdmin, writer, verified, verifier, subject, eventType, outstanding, cancelled, fullEvent }: any) {
   const cardColor = cancelled ? AppColors.cancelledSurface : outstanding ? AppColors.primary : AppColors.surface;
   const router = useRouter();
@@ -1008,7 +1017,9 @@ function ClassCard({ id, title, time, desc, isAdmin, writer, verified, verifier,
   // Format event type for display
   const formatType = (type?: string) => {
     if (!type) return null;
-    return type.replace(/\./g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase());
+    // Each word's first letter. \b\w treats accented letters as word breaks
+    // ("Evaluación sumativa" came out "EvaluacióN Sumativa").
+    return type.replace(/\./g, ' ').replace(/(^|\s)(\p{L})/gu, (_: string, space: string, letter: string) => space + letter.toLocaleUpperCase('es'));
   };
 
   const openDetail = () => {

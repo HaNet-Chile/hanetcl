@@ -29,3 +29,17 @@ export const DOCUMENT_SCROLL_CSS = [
   `#${DOCUMENT_SCROLL_SPACER}{width:1px;pointer-events:none;}`,
   `@media (pointer:coarse){#${DOCUMENT_SCROLL_SPACER}{height:calc(100vh + 1px);}}`,
 ].join('');
+
+// Lo que hace que la web se sienta app en el teléfono (React Native Web ya
+// quita el destello al tocar y la espera del doble toque).
+export const MOBILE_NATIVE_CSS = [
+  // Safari del iPhone acerca la página al tocar un campo de menos de 16 px y
+  // no la devuelve. Varios campos van en 13–15 px (el buscador de la barra,
+  // las opciones de una encuesta, el código de 4 dígitos y el de un Hall, que
+  // no traen tamaño): con dedo, todos a 16.
+  '@media (pointer:coarse){input,textarea,select{font-size:16px!important;}}',
+  // Mantener el dedo en un botón seleccionaba su texto o abría el menú de
+  // copiar. Solo en los controles: el texto de los anuncios y del Feed sigue
+  // seleccionable (los que piden selectable lo vuelven a encender).
+  '@media (pointer:coarse){[role=button],[role=tab],[role=switch],[role=checkbox],[role=radio],[role=menuitem],div[tabindex="0"]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}}',
+].join('');

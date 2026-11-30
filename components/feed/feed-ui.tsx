@@ -45,7 +45,7 @@ export function SpaceAvatar({ space, size = 48 }: { space: FeedSpace; size?: num
 /** The pink seal of an official Espacio (the school and HaNet). */
 export function OfficialSeal({ size = 18 }: { size?: number }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" accessibilityLabel={t('components.feed.feedUi.espacioOficial')}>
+    <Svg width={size} height={size} viewBox="0 0 24 24" style={{ flexShrink: 0 }} accessibilityLabel={t('components.feed.feedUi.espacioOficial')}>
       <Path fill={AppColors.accent} d="M12 1.8l2.6 2 3.2-.3 1 3.1 2.8 1.7-.9 3.1.9 3.1-2.8 1.7-1 3.1-3.2-.3-2.6 2-2.6-2-3.2.3-1-3.1-2.8-1.7.9-3.1-.9-3.1 2.8-1.7 1-3.1 3.2.3z" />
       <Path d="M8.2 12.2l2.6 2.6 5-5.2" fill="none" stroke={AppColors.textPrimary} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
@@ -135,7 +135,7 @@ export function ReactionChips({ reactions, busyEmoji, open, onToggleOpen, onReac
           style={({ pressed }) => [styles.chip, reaction.mine && styles.chipMine, pressed && AppPressed]}
         >
           <ThemedText maxFontSizeMultiplier={1.2} style={styles.chipEmoji}>{reaction.emoji}</ThemedText>
-          <ThemedText maxFontSizeMultiplier={1.2} style={[styles.chipCount, reaction.mine && styles.chipCountMine]}>{reaction.count}</ThemedText>
+          <ThemedText maxFontSizeMultiplier={1.2} style={[styles.chipCount, reaction.mine && styles.chipCountMine]}>{reaction.count.toLocaleString('es-CL')}</ThemedText>
         </Pressable>
       ))}
       <Pressable

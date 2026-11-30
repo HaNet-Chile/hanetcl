@@ -1,0 +1,16 @@
+{
+  "bump": "patch",
+  "items": [
+    "En la web del teléfono, tocar un campo ya no acerca la pantalla.",
+    "Mantener el dedo en un botón ya no selecciona su texto.",
+    "El Calendar muestra la fecha completa arriba y los tipos sin letras raras (\"Evaluación Sumativa\").",
+    "ClassHall muestra entero el nombre de asignaturas largas, como Historia, Geografía y Ciencias Sociales.",
+    "Un evento cuya foto no carga muestra su ícono en vez de un cuadro vacío.",
+    "Las reacciones del Feed con miles se leen con punto (12.345).",
+    "Los textos de la app dicen \"institución\" en vez de \"liceo\"."
+  ],
+  "highlights": [
+    "La web en el teléfono se siente más como app: los campos ya no acercan la pantalla.",
+    "Nombres largos de asignaturas y fechas del Calendar se ven completos."
+  ]
+}

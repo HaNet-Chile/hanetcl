@@ -80,7 +80,7 @@ function HallCard({ hall, onOpen, next }: { hall: Hall; onOpen: () => void; next
         {/* Keeps the text legible over any illustration. */}
         <View style={styles.cardShade} />
         <View style={styles.cardText}>
-          <ThemedText numberOfLines={1} style={styles.cardSubject}>{hall.subject}</ThemedText>
+          <ThemedText numberOfLines={2} style={styles.cardSubject}>{hall.subject}</ThemedText>
           <ThemedText numberOfLines={1} style={styles.cardCourse}>{hall.plan === 'comun' ? hall.courseId : hall.plan === 'dominio' ? t('common.dominio') : t('common.electivo')}{next ? ` · ${next}` : ''}</ThemedText>
           <ThemedText numberOfLines={1} style={styles.cardTeacher}>{hall.teacherName.toLocaleUpperCase('es')}</ThemedText>
         </View>

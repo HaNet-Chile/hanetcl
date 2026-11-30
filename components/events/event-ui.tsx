@@ -4,7 +4,7 @@ import { AppColors, AppPressed, AppRadii, AppSpacing } from '@/constants/design-
 import { eventSoon, eventWhen, formatClp } from '@/services/events-service';
 import type { HnEvent } from '@/services/events-service';
 import { Image } from 'expo-image';
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { t } from '@/i18n';
@@ -99,13 +99,20 @@ function titleSize(title: string) {
   return { fontSize: 22, lineHeight: 26, letterSpacing: -0.8 };
 }
 
+/** The event's photo, or null once it fails to load (a deleted file, a ticketera's expired link). */
+function useEventImage(url: string | null | undefined) {
+  const [failed, setFailed] = useState<string | null>(null);
+  return { uri: url && url !== failed ? url : null, onError: () => setFailed(url ?? null) };
+}
+
 /** A featured event: a large photo with its name, perk and when. */
 export function FeaturedEventCard({ event, now, width, onPress }: { event: HnEvent; now: number; width: number; onPress: () => void }) {
   const when = eventSoon(event.startsAt, now) ?? eventWhen(event);
   const price = priceLabel(event);
+  const image = useEventImage(event.imageUrl);
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={t('components.events.eventUi.titleWhenVenuenameAbrir', { title: event.title, when, venueName: event.venueName })} onPress={onPress} style={({ pressed }) => [styles.featured, { width }, pressed && AppPressed]}>
-      {event.imageUrl ? <Image source={{ uri: event.imageUrl }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} /> : null}
+      {image.uri ? <Image source={{ uri: image.uri }} onError={image.onError} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} /> : null}
       <View style={styles.featuredShade} />
       <View style={styles.featuredTop}>
         <View style={styles.featuredTitleBlock}>
@@ -152,11 +159,12 @@ export function EventCard({ event, onPress, action }: CardProps) {
         ? t('components.events.eventUi.noRequiereInscripcionValue', { value: event.signupCount ? t('components.events.eventUi.countParticipan', { count: event.signupCount }) : '' })
         : ''
     : event.perk;
+  const image = useEventImage(event.imageUrl);
   return (
     <View style={styles.card}>
       <Pressable accessibilityRole="button" accessibilityLabel={t('components.events.eventUi.titleEventwhenVenuenameVerMas', { title: event.title, eventWhen: eventWhen(event), venueName: event.venueName })} onPress={onPress} style={({ pressed }) => [styles.cardImageWrap, pressed && AppPressed]}>
-        {event.imageUrl ? (
-          <Image source={{ uri: event.imageUrl }} style={styles.cardImage} contentFit="cover" transition={150} />
+        {image.uri ? (
+          <Image source={{ uri: image.uri }} onError={image.onError} style={styles.cardImage} contentFit="cover" transition={150} />
         ) : (
           <View style={[styles.cardImage, styles.cardImageFallback]}>
             <CustomIcon name="calendar" size={40} color={AppColors.textSecondary} />
