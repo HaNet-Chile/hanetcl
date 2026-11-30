@@ -87,7 +87,7 @@ export function HallHero({ hall }: { hall: Pick<Hall, 'subject' | 'courseId' | '
       <Image source={hallThemeImage(hall.theme)} style={StyleSheet.absoluteFill} contentFit="cover" />
       <View style={styles.heroShade} />
       <View style={styles.heroText}>
-        <ThemedText numberOfLines={1} style={styles.heroSubject}>{hall.subject}</ThemedText>
+        <ThemedText numberOfLines={2} style={[styles.heroSubject, hall.subject.length > 24 && styles.heroSubjectLong]}>{hall.subject}</ThemedText>
         <ThemedText numberOfLines={1} style={styles.heroCourse}>{hall.courseId}</ThemedText>
       </View>
       <ThemedText numberOfLines={1} style={styles.heroTeacher}>{hall.teacherName.toLocaleUpperCase('es')}</ThemedText>
@@ -317,6 +317,12 @@ const styles = StyleSheet.create({
   // The subject runs over the illustration, as in Figma, and is cut with an ellipsis.
   heroText: {
     paddingRight: '8%',
+  },
+  // A long subject takes two smaller lines, so the course and teacher still fit the 144 pt header.
+  heroSubjectLong: {
+    fontSize: 20,
+    lineHeight: 24,
+    letterSpacing: -0.6,
   },
   heroSubject: {
     fontFamily: 'DMSans_500Medium',
