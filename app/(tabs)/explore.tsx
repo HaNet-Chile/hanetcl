@@ -1,4 +1,5 @@
 import { AppColors, AppRadii, AppSpacing, AppTileLift, AppTouch } from '@/constants/design-tokens';
+import { tabBarScrollProps } from '@/services/tab-bar-minimize';
 import { ThemedText } from '@/components/themed-text';
 import { HanetButton } from '@/components/ui/hanet-button';
 import { ProfileSkeleton } from '@/components/skeletons';
@@ -187,7 +188,7 @@ export default function ProfileScreen() {
 
   return (
     <FrostedScreen style={styles.screen}>
-      <ScrollView ref={pageScroll} contentContainerStyle={withTopInset([styles.page, widePageStyle(wide)], insets.top)} showsVerticalScrollIndicator={false}>
+      <ScrollView {...tabBarScrollProps} ref={pageScroll} contentContainerStyle={withTopInset([styles.page, widePageStyle(wide)], insets.top)} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <View style={styles.brand} accessible accessibilityRole="header" accessibilityLabel="HaNet ID">
             <Image source={ICONS.logo} style={styles.brandMark} contentFit="contain" />

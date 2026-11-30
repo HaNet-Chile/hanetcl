@@ -1,4 +1,5 @@
 import { useSecretTaps, VersionEasterEgg } from '@/components/settings/version-easter-egg';
+import { tabBarScrollProps } from '@/services/tab-bar-minimize';
 import { GoogleAccountSetting } from '@/components/settings/google-account-setting';
 import { AppearanceSetting } from '@/components/settings/appearance-setting';
 import { HomeCalendarSetting } from '@/components/settings/home-calendar-setting';
@@ -242,7 +243,7 @@ export default function SettingsScreen() {
 
   return (
     <FrostedScreen style={styles.screen}>
-      <ScrollView ref={pageScroll} contentContainerStyle={withTopInset([styles.page, widePageStyle(wide)], insets.top)} showsVerticalScrollIndicator={false}>
+      <ScrollView {...tabBarScrollProps} ref={pageScroll} contentContainerStyle={withTopInset([styles.page, widePageStyle(wide)], insets.top)} showsVerticalScrollIndicator={false}>
         <ThemedText accessibilityRole="header" style={[styles.title, wide && styles.titleWide]}>{t('common.configuraciones')}</ThemedText>
 
         <WideColumns

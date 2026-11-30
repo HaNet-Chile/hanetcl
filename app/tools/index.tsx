@@ -1,4 +1,5 @@
 import { ThemedText } from '@/components/themed-text';
+import { tabBarScrollProps } from '@/services/tab-bar-minimize';
 import { PageHeader } from '@/components/ui/page-header';
 import { MessageCard } from '@/components/ui/message-card';
 import { AreaIcon } from '@/components/tools/area-icon';
@@ -93,7 +94,7 @@ export default function ToolsScreen() {
 
   return (
     <FrostedScreen style={styles.screen}>
-      <ScrollView contentContainerStyle={withTopInset([styles.page, widePageStyle(wide)], insets.top)} showsVerticalScrollIndicator={false}>
+      <ScrollView {...tabBarScrollProps} contentContainerStyle={withTopInset([styles.page, widePageStyle(wide)], insets.top)} showsVerticalScrollIndicator={false}>
         <PageHeader eyebrow="HaNet" title={t('common.herramientas')} intro={t('tools.recursosParaTusDecisionesDel')} />
 
         {state === undefined && <ActivityIndicator color={AppColors.textSecondary} style={styles.loading} />}

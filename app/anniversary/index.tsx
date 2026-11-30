@@ -1,4 +1,5 @@
 import { TAB_BAR_CLEARANCE } from '@/components/AppTabBar';
+import { tabBarScrollProps } from '@/services/tab-bar-minimize';
 import { ActivityList, AllianceBadge, AllianceCard, AllianceExtras, LeaderCard, Scoreboard, SectionTitle, allianceColor, allianceFills, dayText, shortWhen, signedPoints, timeText } from '@/components/anniversary/anniversary-ui';
 import { Confetti } from '@/components/anniversary/confetti';
 import { FlexText } from '@/components/anniversary/flex-text';
@@ -460,7 +461,7 @@ export default function AnniversaryScreen() {
 
   return (
     <FrostedScreen style={styles.container}>
-      <ScrollView contentContainerStyle={[styles.content, widePageStyle(layout.wide), { paddingTop: insets.top + (layout.wide ? 28 : AppSpacing.xl) }]} showsVerticalScrollIndicator={false}>
+      <ScrollView {...tabBarScrollProps} contentContainerStyle={[styles.content, widePageStyle(layout.wide), { paddingTop: insets.top + (layout.wide ? 28 : AppSpacing.xl) }]} showsVerticalScrollIndicator={false}>
         {!!anniversary && <EventGlow position="top" colors={glow} />}
         {content()}
       </ScrollView>

@@ -1,4 +1,5 @@
 import { GradesLocked } from '@/components/grades/grades-lock';
+import { tabBarScrollProps } from '@/services/tab-bar-minimize';
 import { StripedBanner, StripedPill } from '@/components/ui/stripes';
 import { MessageCard } from '@/components/ui/message-card';
 import { ThemedText } from '@/components/themed-text';
@@ -80,7 +81,7 @@ export default function GradesScreen() {
 
   return (
     <FrostedScreen style={styles.screen}>
-      <ScrollView ref={pageScroll} contentContainerStyle={withTopInset([styles.page, widePageStyle(wide)], insets.top)} showsVerticalScrollIndicator={false}>
+      <ScrollView {...tabBarScrollProps} ref={pageScroll} contentContainerStyle={withTopInset([styles.page, widePageStyle(wide)], insets.top)} showsVerticalScrollIndicator={false}>
         <PageHeader eyebrow="ClassHall" title={t('classhall.evaluation.notas')} />
 
         {!!book?.on && (
