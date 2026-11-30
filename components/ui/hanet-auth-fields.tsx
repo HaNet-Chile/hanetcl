@@ -1,4 +1,4 @@
-import { AppColors, AppTheme, AppRadii, AppSpacing } from '@/constants/design-tokens';
+import { AppColors, AppRadii, AppSpacing } from '@/constants/design-tokens';
 import { ThemedText } from '@/components/themed-text';
 import React, { forwardRef, useEffect, useRef, useState } from 'react';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
@@ -116,7 +116,7 @@ export function HanetSegmented<T extends string>({ options, value, onChange, acc
         <AnimatedGlassView
           pointerEvents="none"
           glassEffectStyle="regular"
-          colorScheme={AppTheme.scheme}
+          colorScheme="dark"
           tintColor={AppColors.controlActive}
           style={[styles.pill, styles.pillGlass, tall && styles.pillTall, tall && styles.pillGlassTall, glassPillStyle]}
         />
