@@ -28,7 +28,9 @@ import { formatGrade } from '@/services/grades';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { TabBarMinimizeProvider, useMinimizeOnScroll } from 'expo-glass-tabs';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // Inicio Familias (HaNet Familias, functions/family.js): what a guardian sees
@@ -59,7 +61,17 @@ function initialOf(name: string) {
   return (name.trim()[0] ?? '·').toUpperCase();
 }
 
+// The bar drops its labels while the page scrolls down (expo-glass-tabs).
 export default function FamilyScreen() {
+  return (
+    <TabBarMinimizeProvider>
+      <FamilyHome />
+    </TabBarMinimizeProvider>
+  );
+}
+
+function FamilyHome() {
+  const onScroll = useMinimizeOnScroll();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { user, initializing, signOut } = useSession();
@@ -196,7 +208,7 @@ export default function FamilyScreen() {
 
   return (
     <FrostedScreen style={styles.screen}>
-      <ScrollView contentContainerStyle={withTopInset(styles.page, insets.top)} showsVerticalScrollIndicator={false}>
+      <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={withTopInset(styles.page, insets.top)} showsVerticalScrollIndicator={false}>
         <PageHeader
           eyebrow={ward ? [ward.name, ward.courseId].filter(Boolean).join(' · ') : t('family.hanetFamilias')}
           title={title}
@@ -218,7 +230,7 @@ export default function FamilyScreen() {
             <ThemedText style={styles.signOutText}>{demo ? t('family.salirDeLaPrueba') : t('common.cerrarSesion')}</ThemedText>
           </Pressable>
         )}
-      </ScrollView>
+      </Animated.ScrollView>
 
       {!!ward && (
         <FamilyTabBar

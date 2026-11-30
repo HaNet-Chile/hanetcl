@@ -13,9 +13,9 @@ import { HanetSegmented } from '@/components/ui/hanet-auth-fields';
 import { GlassFill, GlassPressed, LIQUID_GLASS, glassClear } from '@/components/ui/liquid-glass';
 import { AppColors, AppPressed } from '@/constants/design-tokens';
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 import { SearchRow } from '@/components/search/search-row';
-import { FamilyTabBar, type FamilyTab } from '@/components/family/family-tab-bar';
+import { useRouter } from 'expo-router';
 import { t } from '@/i18n';
 import React, { useState } from 'react';
 
@@ -36,7 +36,7 @@ export function StructureGroup() {
 
       <Section
         title="Barra de HaNet Familias"
-        description="La barra del apoderado: como la de iOS, con todas las secciones a la vista y sin el logo al medio. El último botón cambia de estudiante: un toque abre la lista, dos toques seguidos pasan al siguiente."
+        description="La barra del apoderado, hecha con expo-glass-tabs: la cápsula flotante de Liquid Glass de iOS 26, con la selección que se desliza, el arrastre con el dedo y las etiquetas que se esconden al bajar. El último botón cambia de estudiante: un toque abre la lista, dos toques seguidos pasan al siguiente. Ocupa el ancho de la pantalla, así que se prueba en la vista de prueba."
         source="components/family/family-tab-bar.tsx · FamilyTabBar"
       >
         <FamilyBarDemo />
@@ -183,31 +183,12 @@ const showcaseStyles = StyleSheet.create({
   },
 });
 
-const DEMO_STUDENTS = ['Matías', 'Sofía'];
-
-/** The guardian's bar inside a box: tapping changes the tab, a double tap the student. */
+/** The guardian's bar spans the screen: it opens HaNet Familias with sample students. */
 function FamilyBarDemo() {
-  const [tab, setTab] = useState<FamilyTab>('home');
-  const [student, setStudent] = useState(0);
-  const [opened, setOpened] = useState(0);
+  const router = useRouter();
   return (
     <Stage>
-      <Note>{`Estudiante: ${DEMO_STUDENTS[student]}${opened ? ` · lista abierta ${opened} ${opened === 1 ? 'vez' : 'veces'}` : ''}`}</Note>
-      <View style={demoStyles.box}>
-        <FamilyTabBar
-          tab={tab}
-          onTab={setTab}
-          studentInitial={DEMO_STUDENTS[student][0]}
-          studentName={DEMO_STUDENTS[student]}
-          canCycle
-          onOpenStudents={() => setOpened(count => count + 1)}
-          onNextStudent={() => setStudent(index => (index + 1) % DEMO_STUDENTS.length)}
-        />
-      </View>
+      <HanetButton label="Abrir la vista de prueba" variant="surface" onPress={() => router.push({ pathname: '/family', params: { demo: '1' } })} />
     </Stage>
   );
 }
-
-const demoStyles = StyleSheet.create({
-  box: { height: 96, borderRadius: 20, overflow: 'hidden', backgroundColor: AppColors.canvas },
-});

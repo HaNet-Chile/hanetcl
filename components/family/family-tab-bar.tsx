@@ -1,31 +1,22 @@
 import { ThemedText } from '@/components/themed-text';
-import { GlassPressed, LIQUID_GLASS, liftGlass } from '@/components/ui/liquid-glass';
-import { AppColors, AppTheme } from '@/constants/design-tokens';
-import { SPRING_SMOOTH } from '@/constants/motion';
+import { AppColors } from '@/constants/design-tokens';
 import { t } from '@/i18n';
 import { Ionicons } from '@expo/vector-icons';
-import { BlurView } from 'expo-blur';
-import { GlassView } from 'expo-glass-effect';
+import { GlassTabBar, GlassTabButton, type GlassTabItem } from 'expo-glass-tabs';
 import * as Haptics from 'expo-haptics';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { scheduleOnRN } from 'react-native-worklets';
+import React, { useEffect, useRef, useState } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
 
-const BAR_HEIGHT = 62;
-const DROP_INSET = 4;
-
-// HaNet Familias' own bottom bar (muxp 2026-11-29): the floating tab bar of
-// iOS 26. A Liquid Glass capsule with every section in sight, the selection a
-// lighter drop that slides between tabs, and the student switcher apart in its
-// own glass circle at the right (where iOS puts search). One tap on it opens
-// the list, two taps in a row jump to the next student. No HaNet logo in the
-// middle, unlike the student's GlobalTabBar. Without Liquid Glass (Android,
-// the web, older iPhones) the same shapes use a blur or the surface.
-// Like the native bar, the drop can be dragged: it swells under the finger,
-// follows it across the tabs (a tick on each) and opens the one it is let go on.
+// HaNet Familias' own bottom bar (muxp 2026-11-29): expo-glass-tabs
+// (github.com/davidmokos/expo-glass-tabs, chosen by muxp), the floating Liquid
+// Glass pill of iOS 26. Every section in sight, a highlight that slides
+// between tabs, finger scrubbing with a tick on each tab (it opens the one it
+// is let go on), and the bar drops its labels while the page scrolls down
+// (`useMinimizeOnScroll` in app/family.tsx, inside `TabBarMinimizeProvider`).
+// The last item is the student: one tap opens the list, two taps in a row
+// jump to the next one; the highlight goes back to the section in sight.
+// No HaNet logo in the middle, unlike the student's GlobalTabBar. Without
+// Liquid Glass (Android, the web, older iPhones) the pill is solid.
 
 export type FamilyTab = 'home' | 'calendar' | 'grades' | 'notices';
 
@@ -50,6 +41,11 @@ function tabLabel(tab: FamilyTab) {
   }
 }
 
+// Read only from the press handlers.
+function clockMs() {
+  return Date.now();
+}
+
 function tap() {
   if (Platform.OS !== 'web') void Haptics.selectionAsync();
 }
@@ -67,14 +63,17 @@ type Props = {
 };
 
 export function FamilyTabBar({ tab, onTab, studentInitial, studentName, canCycle, onOpenStudents, onNextStudent }: Props) {
-  const insets = useSafeAreaInsets();
   const lastTap = useRef(0);
   const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Bumped after the switcher is chosen: remounting the section's button sends
+  // the bar's highlight back to it.
+  const [bounce, setBounce] = useState(0);
 
   useEffect(() => () => { if (pending.current) clearTimeout(pending.current); }, []);
 
   const pressSwitcher = () => {
-    const now = Date.now();
+    setBounce(value => value + 1);
+    const now = clockMs();
     if (canCycle && now - lastTap.current < DOUBLE_TAP_MS) {
       if (pending.current) clearTimeout(pending.current);
       pending.current = null;
@@ -85,199 +84,87 @@ export function FamilyTabBar({ tab, onTab, studentInitial, studentName, canCycle
     }
     lastTap.current = now;
     if (!canCycle) {
-      tap();
       onOpenStudents();
       return;
     }
     pending.current = setTimeout(() => {
       pending.current = null;
-      tap();
       onOpenStudents();
     }, DOUBLE_TAP_MS);
   };
 
-  const reduceMotion = useReducedMotion();
-  const index = Math.max(0, TABS.findIndex(item => item.tab === tab));
-  const [rowWidth, setRowWidth] = useState(0);
-  const tabWidth = Math.max(0, rowWidth - DROP_INSET * 2) / TABS.length;
-  const dropX = useSharedValue(0);
-  const lift = useSharedValue(1);
-  const placed = useRef(false);
-  const width = useSharedValue(0);
-  const [hover, setHover] = useState<number | null>(null);
-  const shown = hover ?? index;
+  const select = (index: number) => {
+    const item = TABS[index];
+    if (!item) { pressSwitcher(); return; }
+    if (item.tab !== tab) { tap(); onTab(item.tab); }
+  };
 
-  useEffect(() => {
-    if (!tabWidth) return;
-    const to = index * tabWidth;
-    if (!placed.current || reduceMotion) {
-      dropX.set(reduceMotion && placed.current ? withTiming(to, { duration: 120 }) : to);
-      placed.current = true;
-      return;
-    }
-    dropX.set(withSpring(to, SPRING_SMOOTH));
-    liftGlass(lift, 1.08);
-  }, [dropX, index, lift, reduceMotion, tabWidth]);
-
-  const dropStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: dropX.get() }, { scale: lift.get() }],
+  const items: GlassTabItem[] = TABS.map(item => ({
+    name: item.tab,
+    label: tabLabel(item.tab),
+    renderIcon: ({ tint, size }) => (
+      <Ionicons name={tint === AppColors.textPrimary ? item.iconOn : item.icon} size={size + 1} color={tint} />
+    ),
   }));
-
-  const onRow = (event: LayoutChangeEvent) => {
-    setRowWidth(event.nativeEvent.layout.width);
-    width.set(Math.max(0, event.nativeEvent.layout.width - DROP_INSET * 2) / TABS.length);
+  const student: GlassTabItem = {
+    name: 'student',
+    label: t('components.familyTabBar.estudiante'),
+    renderIcon: () => (
+      <View style={styles.switcher}>
+        <ThemedText style={styles.initial}>{studentInitial}</ThemedText>
+        <View style={styles.swap}>
+          <Ionicons name="swap-horizontal" size={9} color={AppColors.controlOnActive} />
+        </View>
+      </View>
+    ),
   };
-
-  // The tab under the finger while dragging (-1: none), so each new one ticks once.
-  const hovered = useSharedValue(-1);
-  const hoverTab = (next: number, moved: boolean) => {
-    if (moved) tap();
-    setHover(next);
-  };
-  const commit = (next: number) => {
-    setHover(null);
-    const item = TABS[next];
-    if (item && item.tab !== tab) { tap(); onTab(item.tab); }
-  };
-
-  const drag = useMemo(() => Gesture.Pan()
-    .minDistance(6)
-    .onStart((event) => {
-      const w = width.get();
-      if (!w) return;
-      lift.set(withSpring(1.15, SPRING_SMOOTH));
-      const x = Math.min(Math.max(event.x - DROP_INSET - w / 2, 0), (TABS.length - 1) * w);
-      dropX.set(x);
-      hovered.set(Math.round(x / w));
-      scheduleOnRN(hoverTab, Math.round(x / w), false);
-    })
-    .onUpdate((event) => {
-      const w = width.get();
-      if (!w) return;
-      const x = Math.min(Math.max(event.x - DROP_INSET - w / 2, 0), (TABS.length - 1) * w);
-      dropX.set(x);
-      const next = Math.round(x / w);
-      if (next !== hovered.get()) {
-        hovered.set(next);
-        scheduleOnRN(hoverTab, next, true);
-      }
-    })
-    .onEnd(() => {
-      const w = width.get();
-      if (!w) return;
-      const next = Math.round(dropX.get() / w);
-      dropX.set(withSpring(next * w, SPRING_SMOOTH));
-      lift.set(withSpring(1, SPRING_SMOOTH));
-      scheduleOnRN(commit, next);
-    })
-    .onFinalize((_event, success) => {
-      hovered.set(-1);
-      if (!success) scheduleOnRN(setHover, null);
-      lift.set(withSpring(1, SPRING_SMOOTH));
-    }),
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  [tab, onTab]);
 
   return (
-    <View pointerEvents="box-none" style={[styles.wrap, { bottom: Math.max(insets.bottom, 12) + 4 }]}>
-      <View style={styles.inner}>
-        <View style={[styles.capsule, styles.bar]}>
-          <Surface radius={BAR_HEIGHT / 2} />
-          <GestureDetector gesture={drag}>
-          <View accessibilityRole="tablist" style={styles.row} onLayout={onRow}>
-            {tabWidth > 0 && (
-              <Animated.View pointerEvents="none" style={[styles.drop, { width: tabWidth }, dropStyle]} />
-            )}
-            {TABS.map((item, position) => {
-              const selected = item.tab === tab;
-              const lit = position === shown;
-              return (
-                <Pressable
-                  key={item.tab}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected }}
-                  accessibilityLabel={tabLabel(item.tab)}
-                  onPress={() => { if (!selected) { tap(); onTab(item.tab); } }}
-                  style={({ pressed }) => [styles.item, pressed && GlassPressed]}
-                >
-                  <Ionicons name={lit ? item.iconOn : item.icon} size={22} color={lit ? AppColors.textPrimary : AppColors.textSecondary} />
-                  <ThemedText numberOfLines={1} style={[styles.label, lit && styles.labelOn]}>{tabLabel(item.tab)}</ThemedText>
-                </Pressable>
-              );
-            })}
-          </View>
-          </GestureDetector>
-        </View>
-
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('components.familyTabBar.cambiarDeEstudianteAhoraName', { name: studentName })}
-          accessibilityHint={canCycle ? t('components.familyTabBar.tocaDosVecesParaPasar') : undefined}
-          onPress={pressSwitcher}
-          style={({ pressed }) => [styles.capsule, styles.switcherButton, pressed && GlassPressed]}
-        >
-          <Surface radius={BAR_HEIGHT / 2} />
-          <View style={styles.switcher}>
-            <ThemedText style={styles.initial}>{studentInitial}</ThemedText>
-            <View style={styles.swap}>
-              <Ionicons name="swap-horizontal" size={10} color={AppColors.controlOnActive} />
-            </View>
-          </View>
-        </Pressable>
-      </View>
-    </View>
+    <GlassTabBar
+      onIndexSelected={select}
+      theme={{
+        activeTint: AppColors.textPrimary,
+        inactiveTint: AppColors.textSecondary,
+        highlight: AppColors.glassBorder,
+        glassTint: AppColors.glassFill,
+        solidFallback: AppColors.surface,
+      }}
+    >
+      {items.map((item, index) => (
+        <GlassTabButton
+          key={item.name === tab ? `${item.name}-${bounce}` : item.name}
+          item={item}
+          index={index}
+          isFocused={item.name === tab}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: item.name === tab }}
+          accessibilityLabel={item.label}
+          onPress={() => select(index)}
+        />
+      ))}
+      <GlassTabButton
+        item={student}
+        index={TABS.length}
+        isFocused={false}
+        accessibilityRole="button"
+        accessibilityLabel={t('components.familyTabBar.cambiarDeEstudianteAhoraName', { name: studentName })}
+        accessibilityHint={canCycle ? t('components.familyTabBar.tocaDosVecesParaPasar') : undefined}
+        onPress={pressSwitcher}
+      />
+    </GlassTabBar>
   );
 }
 
-// The material of a floating piece: Liquid Glass on iOS 26, a blur on older
-// iPhones, the surface elsewhere.
-function Surface({ radius }: { radius: number }) {
-  if (LIQUID_GLASS) {
-    return <GlassView pointerEvents="none" glassEffectStyle="regular" colorScheme={AppTheme.scheme} style={[StyleSheet.absoluteFill, { borderRadius: radius }]} />;
-  }
-  if (Platform.OS === 'ios') {
-    return <BlurView pointerEvents="none" tint={AppTheme.chromeTint} intensity={90} style={[StyleSheet.absoluteFill, { borderRadius: radius, overflow: 'hidden' }]} />;
-  }
-  return <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.solid, { borderRadius: radius }]} />;
-}
-
 const styles = StyleSheet.create({
-  wrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
-  inner: { flexDirection: 'row', alignItems: 'center', gap: 10, width: '100%', maxWidth: 460, paddingHorizontal: 16 },
-  capsule: {
-    height: BAR_HEIGHT,
-    borderRadius: BAR_HEIGHT / 2,
-    borderCurve: 'continuous',
-    borderWidth: LIQUID_GLASS ? 0 : StyleSheet.hairlineWidth,
-    borderColor: AppColors.glassBorder,
-    boxShadow: AppTheme.floatShadow,
-  },
-  bar: { flex: 1 },
-  solid: { backgroundColor: AppColors.surface },
-  row: { flex: 1, flexDirection: 'row', alignItems: 'stretch', padding: DROP_INSET },
-  // The selection: a lighter drop under the tab, not more glass on the glass.
-  drop: {
-    position: 'absolute',
-    top: DROP_INSET,
-    bottom: DROP_INSET,
-    left: DROP_INSET,
-    borderRadius: (BAR_HEIGHT - DROP_INSET * 2) / 2,
-    borderCurve: 'continuous',
-    backgroundColor: AppColors.glassBorder,
-  },
-  item: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 1 },
-  label: { fontFamily: 'DMSans_500Medium', fontSize: 10, lineHeight: 13, color: AppColors.textSecondary },
-  labelOn: { color: AppColors.textPrimary, fontFamily: 'DMSans_700Bold' },
-  switcherButton: { width: BAR_HEIGHT, alignItems: 'center', justifyContent: 'center' },
-  switcher: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: AppColors.controlActive },
-  initial: { fontFamily: 'DMSans_700Bold', fontSize: 13, lineHeight: 16, color: AppColors.controlOnActive },
+  switcher: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: AppColors.controlActive },
+  initial: { fontFamily: 'DMSans_700Bold', fontSize: 11, lineHeight: 14, color: AppColors.controlOnActive },
   swap: {
     position: 'absolute',
     right: -5,
     bottom: -3,
-    width: 15,
-    height: 15,
-    borderRadius: 8,
+    width: 13,
+    height: 13,
+    borderRadius: 7,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: AppColors.controlActive,
