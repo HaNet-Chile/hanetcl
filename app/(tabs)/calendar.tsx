@@ -649,13 +649,10 @@ export default function CalendarScreen() {
       {view === 'day' && (LIQUID_GLASS ? (
       // Glass track: the chips' glass stays put while the week's numbers
       // slide over it, and the selection drop moves between the chips.
-      // Inside a GlassContainer the merged glass follows the phone's light or
-      // dark mode and ignores colorScheme, so the chips carry a dark tint: with
-      // the phone in light mode they turned milky white (muxp, 2026-11-30).
       <View style={styles.daySelectorWrap}>
         <GlassContainer spacing={GLASS_SPACING} style={styles.daySelector}>
           {weekDays.map((day, index) => (
-            <GlassView key={index} glassEffectStyle="regular" colorScheme="dark" tintColor={AppColors.glassFill} style={[styles.dayChip, styles.dayChipGlass]} />
+            <GlassView key={index} glassEffectStyle="regular" colorScheme="dark" style={[styles.dayChip, styles.dayChipGlass]} />
           ))}
           <AnimatedGlassView
             pointerEvents="none"
