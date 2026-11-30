@@ -4,13 +4,14 @@ import { AGENDA_CHANNEL, ensureChannel, notifications } from './push-service';
 import { isDeadline } from './ical-service';
 import type { CalendarEvent } from './ical-service';
 import { examActivities, syncWidgetExam } from './widget-service';
-import { t } from '@/i18n';
+import { capitalize, t, weekdaysShort } from '@/i18n';
 
-// The course's evaluations, 24 and 4 hours before: on an iPhone with Live
-// Activities a countdown on the Lock Screen and in the Dynamic Island (it is
-// started when the app opens within those 24 hours, since iOS only lets an
-// app start one while it is open), and everywhere a local notification at
-// both moments, scheduled on the phone from the Calendar it already loaded.
+// The course's evaluations, 24 and 4 hours before: everywhere a local
+// notification at both moments, scheduled on the phone from the Calendar it
+// already loaded, and on an iPhone with Live Activities a countdown on the
+// Lock Screen and in the Dynamic Island (started when the app opens within
+// LIVE_WINDOW_MS of the test, since iOS only lets an app start one while it
+// is open).
 // Turned off in Configuraciones (only on this phone).
 
 const ENABLED_KEY = 'hanet.examReminders';
@@ -21,7 +22,10 @@ const AHEAD = [
 ];
 // Only the next weeks: iOS keeps at most 64 scheduled notifications.
 const HORIZON_MS = 21 * 86_400_000;
-const LIVE_WINDOW_MS = 24 * 3_600_000;
+// iOS ends a Live Activity 8 hours after it starts, whatever its content: one
+// started the night before would be gone by the morning of the test. Within 7
+// hours it lasts until the test starts (the 24 h notification covers the eve).
+const LIVE_WINDOW_MS = 7 * 3_600_000;
 // The countdown goes stale when the test starts: iOS redraws it as "Empezó"
 // without the app (widgets/exam-activity.tsx), and the next sync ends it.
 
@@ -75,13 +79,13 @@ function subjectOf(event: CalendarEvent) {
   return event.subject || event.title;
 }
 
-/** "Mañana, 10:15 · Sala 12" or "Hoy, 10:15". */
-function whenText(event: CalendarEvent, now: Date) {
-  const today = new Date(now);
-  today.setHours(0, 0, 0, 0);
-  const days = Math.round((new Date(event.startDate).setHours(0, 0, 0, 0) - today.getTime()) / 86_400_000);
-  const day = days === 0 ? t('common.hoy2') : t('classhall.hall.enCountDias', { count: days });
-  return `${day}, ${clock(event.startDate)}${event.location ? ` · ${event.location}` : ''}`;
+/**
+ * "Mar 10:15 · Sala 12": the Live Activity keeps its text until the app opens
+ * again, so it names the day instead of "Mañana", which would be wrong after
+ * midnight.
+ */
+function activityWhen(startsAt: Date, location?: string | null) {
+  return `${capitalize(weekdaysShort()[startsAt.getDay()])} ${clock(startsAt)}${location ? ` · ${location}` : ''}`;
 }
 
 let lastEvents: CalendarEvent[] = [];
@@ -208,13 +212,13 @@ async function syncLiveActivity(upcoming: CalendarEvent[], now: Date) {
       if (soon && known[id] === soon.id && !shown) {
         shown = true;
         kept[id] = soon.id;
-        await instance.update(activityProps(soon, now), soon.startDate);
+        await instance.update(activityProps(soon), soon.startDate);
       } else {
         await instance.end('immediate');
       }
     }
     if (soon && !shown) {
-      const instance = factory.start(activityProps(soon, now), `hanetcl://event-info?id=${encodeURIComponent(soon.id)}&canEdit=0`, soon.startDate);
+      const instance = factory.start(activityProps(soon), `hanetcl://event-info?id=${encodeURIComponent(soon.id)}&canEdit=0`, soon.startDate);
       kept[instance.getId()] = soon.id;
     }
     await AsyncStorage.setItem(ACTIVITIES_KEY, JSON.stringify(kept)).catch(() => undefined);
@@ -235,8 +239,8 @@ async function activityTests(): Promise<Record<string, string>> {
   }
 }
 
-function activityProps(event: CalendarEvent, now: Date) {
-  return { id: event.id, subject: subjectOf(event), title: event.title, startsAt: event.startDate.getTime(), when: whenText(event, now) };
+function activityProps(event: CalendarEvent) {
+  return { id: event.id, subject: subjectOf(event), title: event.title, startsAt: event.startDate.getTime(), when: activityWhen(event.startDate, event.location) };
 }
 
 // Sistema HaNet UI (Panel HNT): the same notification and Live Activity with
@@ -272,7 +276,7 @@ export function previewExamActivity(minutes = 240) {
   if (!factory) return null;
   const startsAt = Date.now() + minutes * 60_000;
   const instance = factory.start(
-    { id: PREVIEW_ID, subject: 'Matemática', title: t('services.examReminders.ejemploFuncionesCuadraticas'), startsAt, when: t('services.examReminders.hoyClockSala12', { clock: clock(new Date(startsAt)) }) },
+    { id: PREVIEW_ID, subject: 'Matemática', title: t('services.examReminders.ejemploFuncionesCuadraticas'), startsAt, when: activityWhen(new Date(startsAt), t('services.examReminders.sala12')) },
     undefined,
     new Date(startsAt),
   );

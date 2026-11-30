@@ -75,6 +75,7 @@ let lastEvents: WidgetEvent[] | null = null;
 let lastChanges: DayChange[] = [];
 
 const DAY_NAMES = weekdays();
+const TIMELINE_DAYS = 7;
 
 function examLine(exam: { subject: string; startsAt: number } | null, at: Date) {
   if (!exam || exam.startsAt <= at.getTime()) return '';
@@ -100,9 +101,14 @@ function propsAt(blocks: ScheduleBlock[], at: Date): HomeWidgetProps {
     return { label: t('common.hoy2'), subject: t('services.widgetService.sinClases'), detail: change.reason || 'Clases suspendidas', exam };
   }
   const current = today.find(block => minutesOf(block.start) <= minute && minute < minutesOf(block.end));
-  if (current) return { label: t('common.ahora'), subject: current.subject, detail: t('common.hastaLasEndValue', { end: current.end, value: current.room ? ` · ${current.room}` : '' }), exam };
+  // The medium widget also shows the class after the one it names.
+  const laterThan = (after: ScheduleBlock) => {
+    const later = today.find(block => !isBreak(block) && minutesOf(block.start) >= minutesOf(after.end));
+    return later ? { laterSubject: later.subject, laterDetail: `${later.start}${later.room ? ` · ${later.room}` : ''}` } : {};
+  };
+  if (current) return { label: t('common.ahora'), subject: current.subject, detail: t('common.hastaLasEndValue', { end: current.end, value: current.room ? ` · ${current.room}` : '' }), exam, ...laterThan(current) };
   const next = today.find(block => !isBreak(block) && minutesOf(block.start) > minute);
-  if (next) return { label: t('common.despues'), subject: next.subject, detail: `${next.start}${next.room ? ` · ${next.room}` : ''}`, exam };
+  if (next) return { label: t('common.despues'), subject: next.subject, detail: `${next.start}${next.room ? ` · ${next.room}` : ''}`, exam, ...laterThan(next) };
   // The day is over: the first block of the next school day.
   for (let offset = 1; offset <= 7; offset += 1) {
     const day = new Date(at);
@@ -129,9 +135,11 @@ function publish() {
   if (!widget && !androidWidget) return;
   const blocks = lastBlocks ?? [];
   const now = new Date();
-  // A change at every start and end of a block, today and tomorrow.
+  // A change at every start and end of a block, for the week ahead (like the
+  // Lock Screen Calendar): a phone that does not open HaNet for days still
+  // moves on block by block.
   const moments = new Set<number>([now.getTime()]);
-  for (const offset of [0, 1]) {
+  for (let offset = 0; offset < TIMELINE_DAYS; offset += 1) {
     const day = new Date(now);
     day.setDate(day.getDate() + offset);
     // The usual times too: a suspended day changes when its classes would have ended.

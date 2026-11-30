@@ -84,8 +84,11 @@ if (!fs.existsSync(file)) {
 let source = fs.readFileSync(file, 'utf8');
 if (source.includes(MARK)) process.exit(0);
 if (!source.includes(ORIGINAL)) {
-  console.error('patch-expo-widgets: WidgetsStorage.swift changed upstream; review scripts/patch-expo-widgets.js after updating expo-widgets.');
-  process.exit(1);
+  // A warning, not a failure: `npm ci` also runs for the web build and the
+  // functions, which must not stop over an iOS-only patch. Only re-signed iOS
+  // builds lose their widgets until the patch is updated.
+  console.warn('patch-expo-widgets: WidgetsStorage.swift changed upstream, so it was NOT patched. Re-signed iOS builds (LiveContainer IPA) will show empty widgets and Live Activities until scripts/patch-expo-widgets.js is updated.');
+  process.exit(0);
 }
 source = source.replace(ORIGINAL, 'public static var appGroupIdentifier: String? = hanetResolveAppGroup()');
 source = `${source.trimEnd()}\n${RESOLVER}`;
