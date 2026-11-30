@@ -1,6 +1,17 @@
 {
   "releases": [
     {
+      "version": "0.19.6-beta",
+      "date": "2026-11-30",
+      "title": "",
+      "items": [
+        "HaNet vuelve a ser solo oscura: el modo claro se fue, y si lo tenías elegido, HaNet se abre en oscuro."
+      ],
+      "highlights": [
+        "Chao modo claro: HaNet vuelve a ser solo oscura."
+      ]
+    },
+    {
       "version": "0.19.5-beta",
       "date": "2026-11-28",
       "title": "",

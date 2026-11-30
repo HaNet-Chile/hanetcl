@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { AppState, Platform, StyleSheet, View } from 'react-native';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider, usePathname, useRootNavigationState, useRouter } from 'expo-router';
+import { DarkTheme, Stack, ThemeProvider, usePathname, useRootNavigationState, useRouter } from 'expo-router';
 import type { Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import 'react-native-reanimated';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaFrameContext, SafeAreaInsetsContext, type EdgeInsets, type Rect } from 'react-native-safe-area-context';
-import { PaperProvider, MD3DarkTheme, MD3LightTheme, configureFonts } from 'react-native-paper';
+import { PaperProvider, MD3DarkTheme, configureFonts } from 'react-native-paper';
 import { useFonts, DMSans_300Light, DMSans_400Regular, DMSans_400Regular_Italic, DMSans_500Medium, DMSans_600SemiBold, DMSans_700Bold, DMSans_700Bold_Italic } from '@expo-google-fonts/dm-sans';
 import * as SplashScreen from 'expo-splash-screen';
 
@@ -17,7 +17,7 @@ import { ShareIntake } from '@/components/share/share-intake';
 import { LaunchSplash } from '@/components/LaunchSplash';
 import { AppErrorLayer, FatalBoundary } from '@/components/errors/AppErrorLayer';
 import { UpdatePrompt } from '@/components/system/update-prompt';
-import { AppColors, AppTheme } from '@/constants/design-tokens';
+import { AppColors } from '@/constants/design-tokens';
 import { sheetDetents } from '@/constants/sheets';
 import { useSession } from '@/services/auth-service';
 import { useLaunchContentReady } from '@/services/launch-ready';
@@ -44,13 +44,12 @@ export const unstable_settings = {
 // Prevent auto-hide until fonts load
 SplashScreen.preventAutoHideAsync();
 
-const lightTheme = AppTheme.scheme === 'light';
-const baseNavigationTheme = lightTheme ? DefaultTheme : DarkTheme;
-const basePaperTheme = lightTheme ? MD3LightTheme : MD3DarkTheme;
+const baseNavigationTheme = DarkTheme;
+const basePaperTheme = MD3DarkTheme;
 
 const navigationTheme = {
   ...baseNavigationTheme,
-  dark: !lightTheme,
+  dark: true,
   colors: {
     ...baseNavigationTheme.colors,
     primary: AppColors.accent,
@@ -305,7 +304,7 @@ export default function RootLayout() {
           <GlobalTabBar />
           <ShareIntake ready={!!user && routed && navigationReady} />
           </FatalBoundary>
-          <StatusBar style={lightTheme ? 'dark' : 'light'} />
+          <StatusBar style="light" />
           <LaunchSplash ready={routed && (!signedInAtLaunch || contentReady || waitedEnough)} quick={returning} />
           <AppErrorLayer />
           <UpdatePrompt />
