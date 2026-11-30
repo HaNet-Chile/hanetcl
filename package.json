@@ -16,7 +16,7 @@
     "i18n:check": "node ./scripts/i18n-extract.js",
     "desktop:check": "node ./scripts/desktop-screens.js",
     "i18n:extract": "node ./scripts/i18n-extract.js --write",
-    "postinstall": "node ./scripts/patch-expo-widgets.js && node ./scripts/patch-expo-share-intent.js"
+    "postinstall": "node ./scripts/patch-expo-widgets.js && node ./scripts/patch-expo-share-intent.js && node ./scripts/patch-expo-glass-tabs.js"
   },
   "dependencies": {
     "@blobatar/react-native": "2.7.0",
