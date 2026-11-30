@@ -2875,12 +2875,12 @@
       "en3HorasSeEntrega": "En 3 horas se entrega: {{title}}",
       "en4HorasPruebaDe": "En 4 horas: prueba de {{subjectOf}}",
       "en4HorasPruebaDe2": "En 4 horas: prueba de Matemática",
-      "hoyClockSala12": "Hoy, {{clock}} · Sala 12",
       "hoyTienesUnaPruebaLunes": "Hoy tienes una prueba · lunes (ejemplo)",
       "mananaPruebaDeMatematica": "Mañana: prueba de Matemática",
       "mananaPruebaDeSubjectof": "Mañana: prueba de {{subjectOf}}",
       "mananaSeEntregaTitle": "Mañana se entrega: {{title}}",
-      "pruebaMatematicaALas10": "Temuco: parcialmente nublado, 9° a 17° · Prueba: Matemática a las 10:15 · Entras a las 08:00 con Lenguaje"
+      "pruebaMatematicaALas10": "Temuco: parcialmente nublado, 9° a 17° · Prueba: Matemática a las 10:15 · Entras a las 08:00 con Lenguaje",
+      "sala12": "Sala 12"
     },
     "feedService": {
       "aplausos": "Aplausos",

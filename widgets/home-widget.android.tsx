@@ -6,7 +6,7 @@ import type { HomeWidgetProps } from './home-widget';
 // The home screen widget on Android: the same day as the iPhone's
 // (widgets/home-widget.tsx), drawn with Glance. It starts at 2x2 and the sizes
 // fit that, but it can be stretched. Android has no timeline, so
-// the app hands it every moment of today and tomorrow at once
+// the app hands it every moment of the week ahead at once
 // (services/widget-service.ts) and the widget picks the one that applies each
 // time Android redraws it (at least every 30 minutes,
 // plugins/with-android-widget-refresh.js).
