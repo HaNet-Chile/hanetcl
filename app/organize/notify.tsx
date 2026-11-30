@@ -269,7 +269,7 @@ function NotifyScreen() {
 
           <View style={styles.field}>
             <ThemedText style={styles.label}>{t('organize.notify.asiSeVera')}</ThemedText>
-            <NoticePreview from={from || 'Tu liceo'} body={body.trim()} />
+            <NoticePreview from={from || 'Tu institución'} body={body.trim()} />
           </View>
 
           {!!error && <ThemedText accessibilityLiveRegion="assertive" style={styles.error}>{error}</ThemedText>}
