@@ -18,9 +18,9 @@ En **Beta** piloto sin institución actual.
 
 ## Probar HaNet
 
-- **iPhone:** Web app o ipa (no firmada) de github.
+- **iPhone:** Web app o ipa (no firmada) de las [releases](https://github.com/HaNet-Chile/hanetcl/releases). Fírmala con [Feather](https://github.com/claration/feather), sidelodeala con [SideStore](https://github.com/SideStore/SideStore) o otros.
 - **PC:** Web en vista de escritorio.
-- **Android:** Web app o APK (no firmada) de github.
+- **Android:** Web app o APK (no firmada) de las [releases](https://github.com/HaNet-Chile/hanetcl/releases).
 
 *Versiones estables (App Store/Play store) llegaran mas adelante.*
 
