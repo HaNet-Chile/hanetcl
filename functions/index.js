@@ -83,6 +83,7 @@ Object.assign(exports, require("./hanet-id").build(getAdminApp));
 
 // The course's timetable and the 7:00 summary.
 Object.assign(exports, require("./schedule").build(getAdminApp));
+Object.assign(exports, require("./morning-test").build(getAdminApp));
 
 // Class suspensions and early dismissals, on top of the timetable.
 Object.assign(exports, require("./day-changes").build(getAdminApp));
