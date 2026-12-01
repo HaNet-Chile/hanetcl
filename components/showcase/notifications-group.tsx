@@ -7,7 +7,10 @@ import { HanetButton } from '@/components/ui/hanet-button';
 import { AppColors, AppRadii, AppSpacing } from '@/constants/design-tokens';
 import { SPRING_SMOOTH, rubberband } from '@/constants/motion';
 import type { HnNotification, NotificationsState } from '@/services/notifications-service';
+import { describeAuthError } from '@/services/auth-service';
+import { functions } from '@/services/firebase';
 import * as Haptics from 'expo-haptics';
+import { httpsCallable } from 'firebase/functions';
 import React, { useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -64,6 +67,39 @@ function PullDemo() {
   );
 }
 
+const MORNING_KINDS: [string, string][] = [
+  ['prueba', 'Prueba'], ['pruebaLluvia', 'Prueba con lluvia'], ['pruebas', 'Varias pruebas'], ['entrega', 'Entrega'],
+  ['lluvia', 'Lluvia'], ['frio', 'Frío'], ['calor', 'Calor'], ['lunes', 'Lunes'], ['viernes', 'Viernes'], ['normal', 'Normal'],
+  ['plain', 'Ordenado (sin onda)'], ['suspended', 'Suspensión'],
+];
+
+function MorningTest() {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const send = async (kind: string) => {
+    setBusy(kind);
+    setNote(null);
+    try {
+      const { data } = await httpsCallable<{ kind: string }, { sent: number; title: string; body: string }>(functions, 'adminSendTestMorning')({ kind });
+      setNote(`${data.sent ? `Enviado a ${data.sent} dispositivo(s).` : 'No tienes teléfonos registrados.'}\n${data.title}\n${data.body}`);
+    } catch (error) {
+      setNote(describeAuthError(error, 'No pudimos enviar el resumen.'));
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <>
+      <View style={styles.kinds}>
+        {MORNING_KINDS.map(([kind, label]) => (
+          <HanetButton key={kind} label={busy === kind ? 'Enviando…' : label} variant="surface" disabled={busy !== null} onPress={() => void send(kind)} />
+        ))}
+      </View>
+      <Note>{note}</Note>
+    </>
+  );
+}
+
 export function NotificationsGroup() {
   const [now] = useState(() => Date.now());
   const [items] = useState(() => samples(now));
@@ -111,6 +147,13 @@ export function NotificationsGroup() {
       >
         <HanetButton label="Ver el diálogo" variant="surface" onPress={() => setAsking(true)} />
       </Section>
+      <Section
+        title="Resumen del día de prueba"
+        description="El servidor te manda a tus teléfonos el resumen de ese tipo de día, con datos inventados y una frase al azar de las de config/morningPhrases. No queda en Notificaciones."
+        source="functions/morning-test.js · adminSendTestMorning"
+      >
+        <MorningTest />
+      </Section>
       <PushPermissionPrompt visible={asking} onAllow={() => setAsking(false)} onNotNow={() => setAsking(false)} />
     </>
   );
@@ -133,6 +176,11 @@ const styles = StyleSheet.create({
     borderRadius: AppRadii.md,
     borderCurve: 'continuous',
     backgroundColor: AppColors.surface,
+  },
+  kinds: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: AppSpacing.sm,
   },
   pullHint: {
     marginTop: AppSpacing.xl,

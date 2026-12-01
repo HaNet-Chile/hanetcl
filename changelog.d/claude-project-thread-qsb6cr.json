@@ -1,0 +1,5 @@
+{
+  "bump": "patch",
+  "items": ["El equipo HaNet puede mandarse un resumen del día de prueba de cada tipo desde Sistema HaNet UI."],
+  "highlights": ["Resumen del día de prueba en Sistema HaNet UI, para el equipo HaNet."]
+}
