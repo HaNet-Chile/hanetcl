@@ -218,6 +218,11 @@ export function morningClock(minutes: number) {
   return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 }
 
+/** The summary's style: "onda" (phrases, the default) or "plain". */
+export async function saveMorningStyle(style: 'onda' | 'plain') {
+  await httpsCallable(functions, 'updateMyProfile')({ morningStyle: style });
+}
+
 /** The time of the day's summary ("07:15"), saved with the account. */
 export async function saveMorningTime(time: string) {
   await httpsCallable(functions, 'updateMyProfile')({ morningAt: time });

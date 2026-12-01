@@ -18,7 +18,7 @@ import { dueRemindersEnabled, examRemindersEnabled, setDueRemindersEnabled, setE
 import { setWhatsNewPromptEnabled, whatsNewPromptEnabled } from '@/services/whats-new-prompt';
 import { gradesLockAvailable, setGradesLock, useGradesLock } from '@/services/grades-lock';
 import { getProfilePhotoUrl } from '@/services/profile-service';
-import { canOpenNotificationSettings, enablePush, openNotificationSettings, pushPermission, pushSupport, saveAnniversaryNotifications, saveClasshallNotifications, saveFeedNotifications, saveMorningNotifications, saveMorningTime, saveNoticeNotifications, MORNING_DEFAULT } from '@/services/push-service';
+import { canOpenNotificationSettings, enablePush, openNotificationSettings, pushPermission, pushSupport, saveAnniversaryNotifications, saveClasshallNotifications, saveFeedNotifications, saveMorningNotifications, saveMorningTime, saveMorningStyle, saveNoticeNotifications, MORNING_DEFAULT } from '@/services/push-service';
 import type { PushPermission } from '@/services/push-service';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -58,6 +58,7 @@ export default function SettingsScreen() {
   // The day's summary and its time (saved with the account) and the evaluation reminders (this phone only).
   const [morningOn, setMorningOn] = useState(true);
   const [morningAt, setMorningAt] = useState(MORNING_DEFAULT);
+  const [morningOnda, setMorningOnda] = useState(true);
   const [examsOn, setExamsOn] = useState(true);
   const [dueOn, setDueOn] = useState(true);
   // Notas behind the phone's lock: a setting of this phone.
@@ -94,6 +95,7 @@ export default function SettingsScreen() {
         setClasshallOn(loaded.classhallNotifications !== false);
         setMorningOn(loaded.morningNotifications !== false);
         setMorningAt(loaded.morningAt || MORNING_DEFAULT);
+        setMorningOnda(loaded.morningStyle !== 'plain');
         setAnniversaryOn(loaded.anniversaryNotifications !== false);
         setFeedOn(loaded.feedNotifications !== false);
         setNoticesOn(loaded.noticeNotifications !== false);
@@ -324,6 +326,15 @@ export default function SettingsScreen() {
                   />
                   {morningOn && !loadingNotifications && (
                     <MorningTimeRow value={morningAt} onSave={chooseMorningTime} />
+                  )}
+                  {morningOn && !loadingNotifications && (
+                    <SettingsToggleRow
+                      icon="happy-outline"
+                      label={t('settings.resumenConOnda')}
+                      detail={t('settings.unaFraseDistintaCadaDia')}
+                      value={morningOnda}
+                      onChange={on => void saveSwitch(on, morningOnda, setMorningOnda, value => saveMorningStyle(value ? 'onda' : 'plain'))}
+                    />
                   )}
                   <SettingsToggleRow
                     icon="hourglass-outline"

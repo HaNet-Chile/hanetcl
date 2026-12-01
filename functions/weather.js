@@ -84,7 +84,18 @@ function dayWeather(forecast, now) {
     min: Math.round(Math.min(...temperatures)),
     max: Math.round(Math.max(...temperatures)),
     sky: sky?.label || null,
+    rank: sky?.rank ?? null,
+    wet: wet.length >= 2,
   };
+}
+
+/** One emoji for the day's sky, for the summary "con onda". */
+function emojiOf(rank) {
+  if (rank === null || rank === undefined) return "🌡️";
+  if (rank >= 12) return "⛈️";
+  if (rank >= 10) return "❄️";
+  if (rank >= 5) return "🌧️";
+  return ["☀️", "🌤️", "⛅", "☁️", "🌫️"][rank];
 }
 
 /** "Temuco: con lluvia, 8° a 13°", or null. */
@@ -117,11 +128,14 @@ async function weatherFor(cityId, now = Date.now()) {
   const city = cityById(cityId);
   if (!city) return null;
   try {
-    return weatherLine(city.name, dayWeather(await fetchForecast(city), now));
+    const weather = dayWeather(await fetchForecast(city), now);
+    if (!weather) return null;
+    // line: the plain summary; the rest, for the summary "con onda".
+    return { ...weather, city: city.name, emoji: emojiOf(weather.rank), line: weatherLine(city.name, weather) };
   } catch (error) {
     console.warn("weatherFor", city.id, error.message);
     return null;
   }
 }
 
-module.exports = { weatherFor, dayWeather, weatherLine, symbolOf };
+module.exports = { weatherFor, dayWeather, weatherLine, symbolOf, emojiOf };

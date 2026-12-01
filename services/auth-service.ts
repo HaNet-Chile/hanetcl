@@ -143,6 +143,8 @@ export type MyProfile = {
   morningNotifications: boolean;
   /** When the day's summary arrives, "HH:MM" (07:00 unless chosen). */
   morningAt?: string;
+  /** The summary's style: "onda" (phrases, the default) or "plain". */
+  morningStyle?: 'onda' | 'plain';
   /** The anniversary's flash tests and deadlines (on unless turned off). */
   anniversaryNotifications?: boolean;
   /** Feed posts sent as a notification (on unless turned off). */
