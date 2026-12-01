@@ -1,6 +1,14 @@
 {
   "releases": [
     {
+      "version": "0.20.3-beta",
+      "date": "2026-12-01",
+      "title": "",
+      "items": [
+        "El código de HaNet ahora tiene licencia: se puede leer y usar, pero no ofrecer como servicio competidor."
+      ]
+    },
+    {
       "version": "0.20.2-beta",
       "date": "2026-11-30",
       "title": "",
