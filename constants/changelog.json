@@ -1,6 +1,20 @@
 {
   "releases": [
     {
+      "version": "0.20.1-beta",
+      "date": "2026-11-30",
+      "title": "Un resumen con onda",
+      "items": [
+        "El resumen del día ahora parte con una frase distinta según cómo viene el día: prueba, lluvia, frío, calor, lunes o viernes.",
+        "Abajo sigue lo importante: el clima, tus pruebas y a qué hora entras.",
+        "Si prefieres solo la información, apaga \"Resumen con onda\" en Configuraciones → Notificaciones."
+      ],
+      "highlights": [
+        "El resumen del día ahora viene con onda.",
+        "Si prefieres solo la información, se apaga en Configuraciones."
+      ]
+    },
+    {
       "version": "0.20.0-beta",
       "date": "2026-11-30",
       "title": "HaNet Familias (prueba)",
