@@ -83,3 +83,9 @@ npm run lint
 npm run i18n:check      # que no quede texto sin pasar por t()
 npm run desktop:check   # que cada pantalla tenga su vista de escritorio
 ```
+
+## Licencia
+
+El código de HaNet es **source-available** bajo la [Business Source License 1.1](LICENSE). Puedes leerlo, copiarlo, modificarlo y usarlo (también en producción, por ejemplo dentro de tu institución), pero no ofrecerlo a terceros como un servicio que compita con HaNet. Cuatro años después de publicada cada versión pasa a AGPL v3. No es una licencia open source "oficial" (OSI) mientras tanto.
+
+La licencia no cubre el nombre ni el logo de HaNet. Las fuentes y otras dependencias mantienen sus propias licencias.
