@@ -50,6 +50,12 @@ function build(getAdminApp) {
       return { morningAt };
     }
 
+    // The summary's style: "onda" (muxp's phrases, the default) or "plain".
+    if (["onda", "plain"].includes(request.data?.morningStyle)) {
+      await accountRef.set({ notifications: { morningStyle: request.data.morningStyle } }, { merge: true });
+      return { morningStyle: request.data.morningStyle };
+    }
+
     // The switch for the anniversary's flash tests and deadlines.
     if (typeof request.data?.anniversaryNotifications === "boolean") {
       const anniversary = request.data.anniversaryNotifications;
@@ -122,6 +128,7 @@ function build(getAdminApp) {
       avatarSeed: seed,
       classhallNotifications: account.notifications?.classhall !== false,
       morningNotifications: account.notifications?.morning !== false,
+      morningStyle: account.notifications?.morningStyle === "plain" ? "plain" : "onda",
       morningAt: morningTime(account.notifications?.morningAt) || MORNING_DEFAULT,
       anniversaryNotifications: account.notifications?.anniversary !== false,
       feedNotifications: account.notifications?.feed !== false,

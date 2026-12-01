@@ -1,0 +1,13 @@
+{
+  "bump": "patch",
+  "title": "Un resumen con onda",
+  "items": [
+    "El resumen del día ahora parte con una frase distinta según cómo viene el día: prueba, lluvia, frío, calor, lunes o viernes.",
+    "Abajo sigue lo importante: el clima, tus pruebas y a qué hora entras.",
+    "Si prefieres solo la información, apaga \"Resumen con onda\" en Configuraciones → Notificaciones."
+  ],
+  "highlights": [
+    "El resumen del día ahora viene con onda.",
+    "Si prefieres solo la información, se apaga en Configuraciones."
+  ]
+}

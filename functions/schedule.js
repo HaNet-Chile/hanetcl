@@ -5,6 +5,7 @@ const { sendPush } = require("./classhall-notify");
 const { subjectKey } = require("./subjects");
 const { loadChanges, changesForCourse, changeOn, minutesOf: changeMinutes } = require("./day-changes");
 const { weatherFor } = require("./weather");
+const { loadPhrases, ondaMessage } = require("./morning-onda");
 const { schoolYearOf } = require("./institutions");
 const { courseCalendar } = require("./course-calendar");
 
@@ -188,7 +189,8 @@ function truncate(value, max) {
  *   change: the day's suspension or early dismissal for the course (day-changes.js), if any
  *   weather: the line with the city's weather (weather.js), if any
  */
-function morningMessage(blocks, events, now, change = null, weather = null) {
+function morningMessage(blocks, events, now, change = null, weatherInfo = null, phrases = null) {
+  const weather = weatherInfo?.line || null;
   const { weekday } = chileDay(now);
   const day = new Intl.DateTimeFormat("es-CL", { timeZone: TIME_ZONE, day: "numeric", month: "long" }).format(new Date(now));
   if (change?.kind === "suspended") {
@@ -221,6 +223,19 @@ function morningMessage(blocks, events, now, change = null, weather = null) {
   if (change?.kind === "early") lines.unshift(`Hoy sales a las ${change.endsAt}${change.reason ? ` (${change.reason})` : ""}`);
   // Only the weather is not a day worth a notification.
   if (!lines.length) return null;
+  // The default style: muxp's phrase on top, the facts below. An early dismissal stays plain.
+  if (phrases && change?.kind !== "early") {
+    const first = today.length && minutes(today[0].start) >= nowMinutes ? today[0] : null;
+    const onda = ondaMessage({
+      weekday,
+      dayName: WEEKDAYS[weekday],
+      evaluations: evaluations.map(event => ({ subject: event.subject || event.title, time: clock(event.startDate.toMillis()) })),
+      tasks: tasks.map(event => event.title),
+      first,
+      next: first ? null : next,
+    }, weatherInfo, phrases);
+    if (onda) return { ...onda, body: truncate(onda.body, 220), data: { url: "/schedule" }, channelId: ANDROID_CHANNEL };
+  }
   if (weather) lines.unshift(weather);
   return {
     title: evaluations.length ? `Hoy tienes ${evaluations.length === 1 ? "una prueba" : `${evaluations.length} pruebas`} · ${WEEKDAYS[weekday]} ${day}` : `Tu día · ${WEEKDAYS[weekday]} ${day}`,
@@ -377,6 +392,7 @@ function build(getAdminApp) {
     };
 
     let sent = 0;
+    let phrases = null;
     for (const [key, { institutionId, courseId, uids }] of courses) {
       try {
         const accounts = await identity.getAll(...uids.map(uid => identity.collection("accounts").doc(uid)));
@@ -385,6 +401,7 @@ function build(getAdminApp) {
           // At their own time, not at 7:00 as well.
           return notifications?.morning !== false && (morningTime(notifications?.morningAt) || MORNING_DEFAULT) === slot;
         });
+        const plainOf = new Set(uids.filter((uid, index) => accounts[index].data()?.notifications?.morningStyle === "plain"));
         if (!wanted.length || !(await inSchoolYear(institutionId))) continue;
         if (!changesOf.has(institutionId)) changesOf.set(institutionId, await loadChanges(getAdminApp, institutionId));
         const change = changeOn(changesOf.get(institutionId), courseId, todayDate);
@@ -402,12 +419,12 @@ function build(getAdminApp) {
         const groups = new Map();
         for (const uid of wanted) {
           const halls = hallsOf.get(uid) || [];
-          const group = halls.map(hall => hall.id).sort().join(",");
-          if (!groups.has(group)) groups.set(group, { blocks: halls.flatMap(hall => hall.blocks), uids: [] });
+          const group = `${plainOf.has(uid) ? "plain" : "onda"}|${halls.map(hall => hall.id).sort().join(",")}`;
+          if (!groups.has(group)) groups.set(group, { blocks: halls.flatMap(hall => hall.blocks), plain: plainOf.has(uid), uids: [] });
           groups.get(group).uids.push(uid);
         }
         for (const group of groups.values()) {
-          const message = morningMessage([...courseBlocks, ...group.blocks], dayEvents, now, change, weather);
+          const message = morningMessage([...courseBlocks, ...group.blocks], dayEvents, now, change, weather, group.plain ? null : (phrases ??= await loadPhrases(getAdminApp)));
           if (!message) continue;
           const tokens = [];
           for (let index = 0; index < group.uids.length; index += 30) {
