@@ -51,6 +51,10 @@ export const DESKTOP_SCREENS: Record<string, DesktopScreen> = {
   'event-options': { layout: 'sheet' },
   'event-checkin': { layout: 'full' },
 
+  // Logros
+  'achievements/index': { layout: 'reading' },
+  'achievements/detail': { layout: 'full' },
+
   // Entradas
   'tickets/index': { layout: 'reading' },
   'tickets/detail': { layout: 'sheet' },
