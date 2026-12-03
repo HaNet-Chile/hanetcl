@@ -14,7 +14,8 @@ import { GlobalTabBar } from '@/components/AppTabBar';
 import { SideNav } from '@/components/SideNav';
 import { EntryAside } from '@/components/EntryAside';
 import { ShareIntake } from '@/components/share/share-intake';
-import { noteAppOpened, noteRoute } from '@/services/achievements';
+import { AchievementNotice } from '@/components/achievements/achievement-notice';
+import { noteAppOpened, noteRoute, noteSchoolDays } from '@/services/achievements';
 import { LaunchSplash } from '@/components/LaunchSplash';
 import { AppErrorLayer, FatalBoundary } from '@/components/errors/AppErrorLayer';
 import { UpdatePrompt } from '@/components/system/update-prompt';
@@ -180,9 +181,9 @@ export default function RootLayout() {
   // back to the front), and the first visit to some screens earns its logro.
   useEffect(() => {
     if (!user || !routed) return;
-    void noteAppOpened();
+    void noteSchoolDays().then(noteAppOpened);
     const subscription = AppState.addEventListener('change', state => {
-      if (state === 'active') void noteAppOpened();
+      if (state === 'active') void noteSchoolDays().then(noteAppOpened);
     });
     return () => subscription.remove();
   }, [routed, user]);
@@ -321,6 +322,7 @@ export default function RootLayout() {
           </View>
           <GlobalTabBar />
           <ShareIntake ready={!!user && routed && navigationReady} />
+          <AchievementNotice ready={!!user && navigationReady && routed && (!signedInAtLaunch || contentReady || waitedEnough)} />
           </FatalBoundary>
           <StatusBar style="light" />
           <LaunchSplash ready={routed && (!signedInAtLaunch || contentReady || waitedEnough)} quick={returning} />

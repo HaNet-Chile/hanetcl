@@ -98,6 +98,8 @@ El catálogo de componentes de la app: qué hay, dónde vive y cuándo usar cada
 | --- | --- | --- |
 | `AchievementBadge` · `AchievementBadgeBack` | `achievements/achievement-badge.tsx` | La insignia de un logro: hexágono de metal con el esmalte de su categoría (Racha rosa, Participación menta, Primera vez atardecer), una franja de líneas grabadas abajo y el número o el ícono en relieve. Bloqueada, solo el contorno. `AchievementBadgeBack` es el reverso de acero con quién lo ganó y cuándo. SVG. |
 | `SpinningBadge` | `achievements/spinning-badge.tsx` | La insignia grande del detalle: entra girando, el dedo la da vuelta 1:1 (conserva la velocidad del lanzamiento) y se queda de frente o de espaldas. Un toque la voltea; un tic en cada cara. |
+| `Badge3D` | `achievements/badge-3d.tsx` (Skia, `badge-3d-skia.tsx`), `badge-3d.web.tsx` (plana) | La medalla en 3D del teléfono: losa de metal con grosor, un poco curva (el arco que se ve de canto), número o ícono en relieve, luz que corre al girarla y al inclinar el teléfono. En la web gira plana. |
+| `AchievementNotice` | `achievements/achievement-notice.tsx` | "Nuevo logro": la tarjeta que baja arriba al ganar uno (solo dentro de la app, sin push). Varios juntos van en una; no sale en la entrada ni en Logros. |
 
 Los logros son datos (`constants/achievements.ts`); lo que cuenta cada uno lo guarda `services/achievements.ts`, por ahora solo en el teléfono.
 

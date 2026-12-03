@@ -4,6 +4,7 @@ import { ACHIEVEMENTS, FIRST_VISIT_ROUTES } from '@/constants/achievements';
 import type { Achievement } from '@/constants/achievements';
 import { t } from '@/i18n';
 import { auth } from './firebase';
+import { restoreCourseSchedule } from './schedule-service';
 
 // Logros (prototype): what each account has done is kept on this phone only,
 // per account, and the logros are worked out from it against the catalog in
@@ -26,6 +27,12 @@ export type AchievementState = {
   seen: string[];
   /** What each counter already counted (a post, an event), so undoing and redoing counts once. */
   counted?: Record<string, string[]>;
+  /** Earned logros the in-app notice already told about. */
+  announced?: string[];
+  /** Days without classes for this account's course (suspensions), "AAAA-MM-DD". */
+  restDays?: string[];
+  /** The institution's school year, when it set one: the days outside it don't cut a streak. */
+  schoolYear?: { start: string; end: string } | null;
 };
 
 const EMPTY: AchievementState = { days: [], bestStreak: 0, counters: {}, earned: {}, seen: [] };
@@ -45,12 +52,24 @@ function previousDay(date: Date) {
   return copy;
 }
 
-/** Saturdays and Sundays never cut a streak (nor add to it unless HaNet was opened). */
-function bridges(date: Date) {
-  return date.getDay() === 0 || date.getDay() === 6;
+/**
+ * Days that never cut a streak (nor add to it unless HaNet was opened):
+ * Saturdays and Sundays, days without classes for the course, and the
+ * vacation outside the school year.
+ */
+function bridgeFor(state: AchievementState) {
+  const rest = new Set(state.restDays ?? []);
+  const year = state.schoolYear;
+  return (date: Date) => {
+    if (date.getDay() === 0 || date.getDay() === 6) return true;
+    const key = dayKey(date);
+    return rest.has(key) || (!!year && (key < year.start || key > year.end));
+  };
 }
 
-function streakEndingOn(days: Set<string>, end: Date) {
+function streakEndingOn(state: AchievementState, end: Date) {
+  const days = new Set(state.days);
+  const bridges = bridgeFor(state);
   let count = 0;
   let cursor = end;
   for (let guard = 0; guard < KEEP_DAYS + 10; guard += 1) {
@@ -66,9 +85,8 @@ function streakEndingOn(days: Set<string>, end: Date) {
  * day ends yesterday's streak stays alive.
  */
 export function currentStreak(state: AchievementState, now = new Date()) {
-  const days = new Set(state.days);
-  if (days.has(dayKey(now)) || bridges(now)) return streakEndingOn(days, now);
-  return streakEndingOn(days, previousDay(now));
+  if (state.days.includes(dayKey(now)) || bridgeFor(state)(now)) return streakEndingOn(state, now);
+  return streakEndingOn(state, previousDay(now));
 }
 
 export function metricValue(state: AchievementState, metric: string) {
@@ -141,6 +159,40 @@ export function noteAppOpened() {
 }
 
 /**
+ * Keeps the course's suspensions (the timetable the phone last saw only has
+ * the ones that haven't ended, so they're kept here as they come) and the
+ * school year, so neither cuts a streak.
+ */
+export async function noteSchoolDays() {
+  const schedule = await restoreCourseSchedule().catch(() => undefined);
+  const suspended: string[] = [];
+  for (const change of schedule?.changes ?? []) {
+    if (change.kind !== 'suspended') continue;
+    const cursor = new Date(`${change.from}T12:00:00`);
+    for (let guard = 0; guard < 120 && dayKey(cursor) <= change.to; guard += 1) {
+      suspended.push(dayKey(cursor));
+      cursor.setDate(cursor.getDate() + 1);
+    }
+  }
+  if (!suspended.length) return;
+  return update(state => {
+    const rest = new Set(state.restDays ?? []);
+    const before = rest.size;
+    suspended.forEach(day => rest.add(day));
+    return rest.size === before ? state : { ...state, restDays: [...rest].sort().slice(-KEEP_DAYS) };
+  });
+}
+
+/** The institution's school year (getMyGradeBook brings it). */
+export function noteSchoolYear(year: { start: string; end: string } | null | undefined) {
+  return update(state => {
+    const next = year ? { start: year.start, end: year.end } : null;
+    if (JSON.stringify(next) === JSON.stringify(state.schoolYear ?? null)) return state;
+    return { ...state, schoolYear: next };
+  });
+}
+
+/**
  * One more of something that counts (a reaction, a vote, a sign-up…). With
  * the post's, event's or task's id, the same one counts once.
  */
@@ -174,6 +226,16 @@ export function markAchievementsSeen(ids: string[]) {
     ids.forEach(id => { if (state.earned[id]) seen.add(id); });
     return seen.size === state.seen.length ? state : { ...state, seen: [...seen] };
   });
+}
+
+/** Earned logros the in-app notice hasn't told about yet, oldest first. */
+export function unannouncedAchievements(state: AchievementState) {
+  const told = new Set([...(state.announced ?? []), ...state.seen]);
+  return Object.entries(state.earned).filter(([id]) => !told.has(id)).sort((a, b) => a[1].localeCompare(b[1])).map(([id]) => id);
+}
+
+export function markAchievementsAnnounced(ids: string[]) {
+  return update(state => ({ ...state, announced: [...new Set([...(state.announced ?? []), ...ids])] }));
 }
 
 export function unseenAchievements(state: AchievementState) {

@@ -3,7 +3,7 @@ import { SaveFormat, manipulateAsync } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import * as WebBrowser from 'expo-web-browser';
 import { httpsCallable } from 'firebase/functions';
-import { noteAction } from './achievements';
+import { noteAction, noteSchoolYear } from './achievements';
 import { ref, uploadBytes } from 'firebase/storage';
 import { cached } from './cache';
 import { auth, functions, storage } from './firebase';
@@ -639,7 +639,10 @@ export type GradeBook =
 export async function getMyGradeBook() {
   const book = (await httpsCallable<{ summary?: boolean }, GradeBook>(functions, 'getMyGradeBook')({})).data;
   // The semesters split at the liceo's own date (services/grade-book.ts).
-  if (book.on) setGradeBookSchoolYear(book.schoolYear);
+  if (book.on) {
+    setGradeBookSchoolYear(book.schoolYear);
+    void noteSchoolYear(book.schoolYear);
+  }
   return book;
 }
 

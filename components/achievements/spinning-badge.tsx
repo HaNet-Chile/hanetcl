@@ -1,17 +1,18 @@
-import { AchievementBadge, AchievementBadgeBack } from '@/components/achievements/achievement-badge';
+import { Badge3D } from '@/components/achievements/badge-3d';
 import type { Achievement } from '@/constants/achievements';
 import { t } from '@/i18n';
 import * as Haptics from 'expo-haptics';
 import React, { useEffect } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { Easing, useAnimatedReaction, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { Easing, useAnimatedReaction, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 // The big badge of a logro's detail: it spins in when the page opens, the
 // finger turns it around (it follows 1:1 and keeps the throw's speed) and it
-// settles on its face or its back. A tap flips it. The light falls off as it
-// turns edge-on, and the phone ticks each time a side comes round.
+// settles on its face or its back. A tap flips it, and the phone ticks each
+// time a side comes round. The medal itself is Badge3D: in 3D with Skia on
+// the phone, flat on the web.
 
 const DEGREES_PER_PX = 0.55;
 
@@ -79,23 +80,6 @@ export function SpinningBadge({ achievement, earned, backLines, size = 260, cele
     if (before !== null && now !== before && entered.value === 1) scheduleOnRN(tick);
   });
 
-  const front = useAnimatedStyle(() => {
-    const back = showsBack(rotation.value);
-    const light = 1 - 0.45 * Math.abs(Math.sin((rotation.value * Math.PI) / 180));
-    return {
-      opacity: back ? 0 : light,
-      transform: [{ perspective: 900 }, { scale: scale.value }, { rotateY: `${rotation.value}deg` }],
-    };
-  });
-
-  const back = useAnimatedStyle(() => {
-    const light = 1 - 0.45 * Math.abs(Math.sin((rotation.value * Math.PI) / 180));
-    return {
-      opacity: showsBack(rotation.value) ? light : 0,
-      transform: [{ perspective: 900 }, { scale: scale.value }, { rotateY: `${rotation.value + 180}deg` }],
-    };
-  });
-
   return (
     <GestureDetector gesture={Gesture.Exclusive(pan, tap)}>
       <View
@@ -105,12 +89,7 @@ export function SpinningBadge({ achievement, earned, backLines, size = 260, cele
         accessibilityLabel={achievement.title}
         accessibilityHint={t('achievements.deslizaParaDarleVuelta')}
       >
-        <Animated.View style={[StyleSheet.absoluteFill, back]}>
-          <AchievementBadgeBack size={size} lines={backLines} />
-        </Animated.View>
-        <Animated.View style={[StyleSheet.absoluteFill, front]}>
-          <AchievementBadge achievement={achievement} earned={earned} size={size} />
-        </Animated.View>
+        <Badge3D achievement={achievement} earned={earned} backLines={backLines} size={size} rotation={rotation} scale={scale} />
       </View>
     </GestureDetector>
   );

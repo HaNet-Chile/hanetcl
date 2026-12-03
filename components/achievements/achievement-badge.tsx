@@ -19,7 +19,7 @@ import Svg, { ClipPath, Defs, G, Line, LinearGradient, Path, Rect, Stop } from '
 const ICONS = { mark: require('@/assets/icons/auth/hanet-icon.svg') };
 
 /** The enamel of each category, from HaNet's palette. */
-const ENAMEL: Record<AchievementCategory, string> = {
+export const ENAMEL: Record<AchievementCategory, string> = {
   streak: AppColors.accent,
   participation: AppColors.accentMint,
   first: AppColors.sunset,
@@ -27,22 +27,22 @@ const ENAMEL: Record<AchievementCategory, string> = {
 };
 
 /** The silver of the rim, and the darker steel of the back. */
-const SILVER = ['#FBFBFD', '#A8A7AD', '#F0EFF3', '#77767C', '#DCDBE0'];
-const STEEL = ['#C9C8CE', '#7E7D83', '#B3B2B8', '#5F5E64', '#A3A2A8'];
+export const SILVER = ['#FBFBFD', '#A8A7AD', '#F0EFF3', '#77767C', '#DCDBE0'];
+export const STEEL = ['#C9C8CE', '#7E7D83', '#B3B2B8', '#5F5E64', '#A3A2A8'];
 const RAISED = '#F7F7F9';
-const LOCKED_LINE = AppColors.neutral8;
+export const LOCKED_LINE = AppColors.neutral8;
 
-function mix(hex: string, to: string, amount: number) {
+export function mix(hex: string, to: string, amount: number) {
   const parse = (value: string) => [1, 3, 5].map(index => parseInt(value.slice(index, index + 2), 16));
   const [a, b] = [parse(hex), parse(to)];
   return `#${a.map((channel, index) => Math.round(channel + (b[index] - channel) * amount).toString(16).padStart(2, '0')).join('')}`;
 }
 
 /** A hexagon standing on a point, a little wider than a regular one, with rounded corners. */
-function hexagon(radius: number, round = 0.16) {
+export function hexagon(radius: number, round = 0.16, center = 50) {
   const points = [-90, -30, 30, 90, 150, 210].map(degrees => {
     const angle = (degrees * Math.PI) / 180;
-    return [50 + Math.cos(angle) * radius * 1.1, 50 + Math.sin(angle) * radius];
+    return [center + Math.cos(angle) * radius * 1.1, center + Math.sin(angle) * radius];
   });
   const at = (from: number[], to: number[], t: number) => [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
   let path = '';
