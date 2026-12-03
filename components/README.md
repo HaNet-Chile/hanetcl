@@ -92,6 +92,15 @@ El catálogo de componentes de la app: qué hay, dónde vive y cuándo usar cada
 | `NewGradesBanner` · `StudentGrades` | `classhall/grades-ui.tsx` | Las notas del estudiante dentro de un Hall: el banner rayado y la lista con promedio aproximado. |
 | `GradesLocked` | `grades/grades-lock.tsx` | En lugar de las notas mientras "Proteger Notas" las tiene bloqueadas. `auto` pide Face ID al abrir; `onUnlock` para la vista previa. |
 
+## Logros (Base, prototipo)
+
+| Componente | Archivo | Qué es |
+| --- | --- | --- |
+| `AchievementBadge` · `AchievementBadgeBack` | `achievements/achievement-badge.tsx` | La insignia de un logro: hexágono de metal con el esmalte de su categoría (Racha rosa, Participación menta, Primera vez atardecer), una franja de líneas grabadas abajo y el número o el ícono en relieve. Bloqueada, solo el contorno. `AchievementBadgeBack` es el reverso de acero con quién lo ganó y cuándo. SVG. |
+| `SpinningBadge` | `achievements/spinning-badge.tsx` | La insignia grande del detalle: entra girando, el dedo la da vuelta 1:1 (conserva la velocidad del lanzamiento) y se queda de frente o de espaldas. Un toque la voltea; un tic en cada cara. |
+
+Los logros son datos (`constants/achievements.ts`); lo que cuenta cada uno lo guarda `services/achievements.ts`, por ahora solo en el teléfono.
+
 ## Entradas (módulo `tickets`)
 
 | Componente | Archivo | Qué es |

@@ -14,6 +14,7 @@ import { GlobalTabBar } from '@/components/AppTabBar';
 import { SideNav } from '@/components/SideNav';
 import { EntryAside } from '@/components/EntryAside';
 import { ShareIntake } from '@/components/share/share-intake';
+import { noteAppOpened, noteRoute } from '@/services/achievements';
 import { LaunchSplash } from '@/components/LaunchSplash';
 import { AppErrorLayer, FatalBoundary } from '@/components/errors/AppErrorLayer';
 import { UpdatePrompt } from '@/components/system/update-prompt';
@@ -175,6 +176,21 @@ export default function RootLayout() {
     return listenToNotificationTaps(url => router.push(url as Href));
   }, [navigationReady, routed, router, user]);
 
+  // Logros: a day with HaNet opened counts for the streak (also on coming
+  // back to the front), and the first visit to some screens earns its logro.
+  useEffect(() => {
+    if (!user || !routed) return;
+    void noteAppOpened();
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') void noteAppOpened();
+    });
+    return () => subscription.remove();
+  }, [routed, user]);
+
+  useEffect(() => {
+    if (user && routed) noteRoute(pathname);
+  }, [pathname, routed, user]);
+
   // The widget, the evaluation reminders and the Live Activity follow the
   // course's timetable and Calendar: refreshed on opening and on coming back.
   useEffect(() => {
@@ -264,6 +280,8 @@ export default function RootLayout() {
             <Stack.Screen name="anniversary/flash" options={sheetOptions('anniversary/flash')} />
             <Stack.Screen name="anniversary/leads" options={sheetOptions('anniversary/leads')} />
             <Stack.Screen name="anniversary/score" options={sheetOptions('anniversary/score')} />
+            <Stack.Screen name="achievements/index" options={{ headerShown: false }} />
+            <Stack.Screen name="achievements/detail" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />
             <Stack.Screen name="tickets/index" options={{ headerShown: false }} />
             <Stack.Screen name="tickets/detail" options={sheetOptions('tickets/detail')} />
             <Stack.Screen name="tickets/validated" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
