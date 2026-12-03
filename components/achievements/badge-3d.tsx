@@ -1,24 +1,13 @@
-import { SkiaBadge3D } from '@/components/achievements/badge-3d-skia';
-import type { Badge3DProps } from '@/components/achievements/badge-3d-skia';
+import { FlatBadge, type BadgeStageProps } from '@/components/achievements/flat-badge';
 import React from 'react';
-import { SensorType, useAnimatedSensor, useDerivedValue, useReducedMotion } from 'react-native-reanimated';
 
-export type BadgeStageProps = Omit<Badge3DProps, 'tiltX' | 'tiltY'>;
+export type { BadgeStageProps };
 
 /**
- * The medal in 3D on the phone (Skia). Leaning the phone turns it a little,
- * so it catches the light like a real one; with "Reducir movimiento", still.
+ * The medal on the phone. For now it turns flat: the 3D one in Skia
+ * (`badge-3d-skia.tsx`) closed Expo Go when opening a logro, so it stays off
+ * here until it runs on the phone without crashing.
  */
 export function Badge3D(props: BadgeStageProps) {
-  const reducedMotion = useReducedMotion();
-  const { sensor } = useAnimatedSensor(SensorType.ROTATION, { interval: 32 });
-  const tiltX = useDerivedValue(() => {
-    const { pitch } = sensor.get();
-    return reducedMotion || !Number.isFinite(pitch) ? 0 : Math.max(-0.5, Math.min(0.5, pitch - 0.6)) * -0.35;
-  });
-  const tiltY = useDerivedValue(() => {
-    const { roll } = sensor.get();
-    return reducedMotion || !Number.isFinite(roll) ? 0 : Math.max(-0.5, Math.min(0.5, roll)) * 0.45;
-  });
-  return <SkiaBadge3D {...props} tiltX={tiltX} tiltY={tiltY} />;
+  return <FlatBadge {...props} />;
 }

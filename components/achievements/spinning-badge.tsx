@@ -11,8 +11,8 @@ import { scheduleOnRN } from 'react-native-worklets';
 // The big badge of a logro's detail: it spins in when the page opens, the
 // finger turns it around (it follows 1:1 and keeps the throw's speed) and it
 // settles on its face or its back. A tap flips it, and the phone ticks each
-// time a side comes round. The medal itself is Badge3D: in 3D with Skia on
-// the phone, flat on the web.
+// time a side comes round. The medal itself is Badge3D (flat for now; the
+// 3D one in Skia is in badge-3d-skia.tsx).
 
 const DEGREES_PER_PX = 0.55;
 
