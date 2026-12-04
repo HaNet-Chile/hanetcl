@@ -1,5 +1,4 @@
-import { HanetButton } from '@/components/ui/hanet-button';
-import { dialogStyles, HanetDialog, HanetDialogActions } from '@/components/ui/hanet-dialog';
+import { HanetPrompt } from '@/components/ui/hanet-prompt';
 import { t } from '@/i18n';
 import { dismissPushPrompt, enablePush, pushPermission, pushSupport, wasPushPromptDismissed } from '@/services/push-service';
 import { useFocusEffect } from 'expo-router';
@@ -61,16 +60,17 @@ export function PushPermissionDialog({ ready }: { ready: boolean }) {
  */
 export function PushPermissionPrompt({ visible, busy = false, onAllow, onNotNow }: { visible: boolean; busy?: boolean; onAllow: () => void; onNotNow: () => void }) {
   return (
-    <HanetDialog
+    <HanetPrompt
       visible={visible}
       onRequestClose={onNotNow}
-      title={t('components.pushPermission.activaLasNotificaciones')}
-      body={t('components.pushPermission.teAvisamosDeLoNuevo')}
-    >
-      <HanetDialogActions>
-        <HanetButton label={t('components.pushPermission.ahoraNo')} variant="surface" disabled={busy} onPress={onNotNow} style={dialogStyles.action} />
-        <HanetButton label={t('components.pushPermission.activar')} variant="accent" disabled={busy} onPress={onAllow} style={dialogStyles.action} />
-      </HanetDialogActions>
-    </HanetDialog>
+      icon="bell-notification"
+      title={t('components.notifications.pushPermissionDialog.activarNotificaciones')}
+      body={[
+        t('components.notifications.pushPermissionDialog.activaLasNotificacionesYNo'),
+        t('components.notifications.pushPermissionDialog.podrasElegirQueNotificacionesQuieres'),
+      ]}
+      secondary={{ label: t('components.pushPermission.ahoraNo'), onPress: onNotNow, disabled: busy }}
+      primary={{ label: t('components.pushPermission.activar'), onPress: onAllow, disabled: busy }}
+    />
   );
 }

@@ -2,6 +2,7 @@ import { GroupTitle, Note, Section, Stage, useOverlay } from '@/components/showc
 import { DeviceRow } from '@/components/settings/device-row';
 import { SettingsGroup, SettingsLinkRow, SettingsNote, SettingsToggleRow } from '@/components/settings/settings-list';
 import { TopNotice } from '@/components/system/top-notice';
+import { UpdateAppPrompt } from '@/components/system/update-prompt';
 import { WhatsNewPrompt } from '@/components/system/whats-new-dialog';
 import { currentRelease } from '@/services/whats-new-prompt';
 import type { ReleaseSummary } from '@/services/whats-new-prompt';
@@ -29,6 +30,7 @@ export function StructureGroup() {
   const [segment, setSegment] = useState('a');
   const [now] = useState(() => Date.now());
   const [whatsNew, setWhatsNew] = useState<ReleaseSummary | null>(null);
+  const [updateOpen, setUpdateOpen] = useState(false);
 
   return (
     <>
@@ -103,6 +105,16 @@ export function StructureGroup() {
           onPress={() => overlay(<TopNotice icon="sparkles-outline" text={t('components.system.updatePrompt.hayUnaVersionNuevaDe')} action={{ label: t('components.system.updatePrompt.actualizar'), onPress: () => overlay(null) }} />, 6000)}
         />
       </Section>
+
+      <Section
+        title="Pregunta con personalidad"
+        description="Para lo que HaNet pregunta por su cuenta: activar notificaciones, actualizar y agregarla a la pantalla de inicio. Una tarjeta clara que sube desde abajo sobre la pantalla oscurecida, con un ícono, un título grande, el texto y dos botones que forman una sola píldora partida (afuera redondos, casi rectos donde se juntan). Igual en iPhone, Android y la web; en una ventana ancha queda al centro. Al llegar da un toque suave (no en la web). Una confirmación simple sigue siendo el diálogo tipo alerta."
+        source="components/ui/hanet-prompt.tsx · HanetPrompt (sobre AlertModal con motion rise); update-prompt.tsx · UpdateDialog y UpdateAppPrompt"
+      >
+        <HanetButton label="Actualiza HaNet" variant="surface" onPress={() => setUpdateOpen(true)} />
+        <Note>Activar notificaciones está en Notificaciones y Agregar a inicio en Web.</Note>
+      </Section>
+      <UpdateAppPrompt visible={updateOpen} onUpdate={() => setUpdateOpen(false)} onNotNow={() => setUpdateOpen(false)} />
 
       <Section
         title="Resumen al actualizar"

@@ -3,8 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { HanetButton } from '@/components/ui/hanet-button';
-import { dialogStyles, HanetDialog, HanetDialogActions } from '@/components/ui/hanet-dialog';
+import { HanetPrompt } from '@/components/ui/hanet-prompt';
 import { AppColors, AppRadii, AppSpacing, AppType } from '@/constants/design-tokens';
 import type { InstallGuideKind } from '@/services/web-install';
 import { installGuideKind, markInstallGuideSeen, promptInstall, shouldOfferInstallGuide, useCanPromptInstall } from '@/services/web-install';
@@ -83,7 +82,6 @@ export function InstallGuideDialog({ visible, onClose, preview }: { visible: boo
   const livePrompt = useCanPromptInstall();
   const canPrompt = !preview && livePrompt;
   const [installing, setInstalling] = useState(false);
-  const iphone = kind === 'ios-safari' || kind === 'ios-other';
   const computer = kind === 'desktop-chrome' || kind === 'desktop-edge' || kind === 'mac-safari';
 
   const close = () => {
@@ -98,18 +96,21 @@ export function InstallGuideDialog({ visible, onClose, preview }: { visible: boo
     close();
   };
 
-  const body = iphone
-    ? t('components.web.installGuide.seAbreComoUnaApp')
-    : computer
-      ? t('components.web.installGuide.seAbreEnSuPropia')
-      : t('components.web.installGuide.seAbreComoUnaApp2');
+  const body = computer
+    ? t('components.web.installGuide.seAbreEnSuPropia')
+    : t('components.web.installGuide.hanetFuncionaMejorEnTu');
 
   return (
-    <HanetDialog
+    <HanetPrompt
       visible={visible}
       onRequestClose={close}
-      title={computer ? t('components.web.installGuide.instalaHanetEnTuComputador') : t('components.web.installGuide.agregaHanetATuInicio')}
+      icon="layers"
+      title={computer ? t('components.web.installGuide.instalaHanetEnTuComputador') : t('components.web.installGuide.agregaHanetATuPantalla')}
       body={body}
+      secondary={{ label: t('classhall.ahoraNo'), onPress: close, disabled: installing }}
+      primary={canPrompt
+        ? { label: installing ? t('components.web.installGuide.instalando') : t('components.web.installGuide.instalar'), onPress: () => void install(), disabled: installing }
+        : { label: t('events.entendido'), onPress: close }}
     >
       {!canPrompt && (
         <View style={styles.steps}>
@@ -118,19 +119,13 @@ export function InstallGuideDialog({ visible, onClose, preview }: { visible: boo
               <View style={styles.number}>
                 <ThemedText style={styles.numberText}>{index + 1}</ThemedText>
               </View>
-              <Ionicons name={step.icon} size={20} color={AppColors.textPrimary} style={styles.icon} />
+              <Ionicons name={step.icon} size={20} color={AppColors.controlOnActive} style={styles.icon} />
               <ThemedText style={styles.stepText}>{step.text}</ThemedText>
             </View>
           ))}
         </View>
       )}
-      <HanetDialogActions>
-        <HanetButton label={t('classhall.ahoraNo')} variant="surface" disabled={installing} onPress={close} style={dialogStyles.action} />
-        {canPrompt
-          ? <HanetButton label={installing ? t('components.web.installGuide.instalando') : t('components.web.installGuide.instalar')} variant="accent" disabled={installing} onPress={() => void install()} style={dialogStyles.action} />
-          : <HanetButton label={t('events.entendido')} variant="accent" onPress={close} style={dialogStyles.action} />}
-      </HanetDialogActions>
-    </HanetDialog>
+    </HanetPrompt>
   );
 }
 
@@ -161,6 +156,7 @@ export function HomeInstallGuide({ ready, onDone }: { ready: boolean; onDone: ()
 
 const styles = StyleSheet.create({
   steps: {
+    alignSelf: 'stretch',
     gap: AppSpacing.md,
     paddingVertical: AppSpacing.xs,
   },
@@ -175,11 +171,11 @@ const styles = StyleSheet.create({
     borderRadius: AppRadii.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: AppColors.controlActive,
+    backgroundColor: AppColors.surface,
   },
   numberText: {
     ...AppType.caption,
-    color: AppColors.controlOnActive,
+    color: AppColors.textSecondary,
   },
   icon: {
     marginTop: 2,
@@ -187,6 +183,6 @@ const styles = StyleSheet.create({
   stepText: {
     ...AppType.footnote,
     flex: 1,
-    color: AppColors.textSecondary,
+    color: AppColors.controlOnActive,
   },
 });

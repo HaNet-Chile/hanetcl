@@ -43,6 +43,8 @@ const DARK = {
   // The dividers between rows of a grouped list, and the dimming behind a sheet.
   separator: 'rgba(249,249,250,0.12)',
   scrim: 'rgba(0,0,0,0.55)',
+  // The canvas at 70 %, behind a HanetPrompt (Figma "BG-Alert").
+  promptScrim: 'rgba(40,40,41,0.7)',
   // A light "paper" sheet (create an event, a day change, edit the profile)
   // and the dark text on it.
   paper: '#E9E8EC',

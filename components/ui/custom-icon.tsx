@@ -35,13 +35,40 @@ type IconProps = SvgProps & {
     | 'pin'
     | 'view-day'
     | 'view-week'
-    | 'view-year';
+    | 'view-year'
+    | 'bell-notification' // Iconoir Bell Notification (HanetPrompt)
+    | 'download-window' // Iconoir Download Data Window (HanetPrompt)
+    | 'layers'; // Iconoir Apple Shortcuts (HanetPrompt)
   size?: number;
   color?: string;
 }
 
 export function CustomIcon({ name, size = 24, color = AppColors.textPrimary, ...props }: IconProps) {
   switch (name) {
+    case 'bell-notification':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 29 29" fill="none" {...props}>
+          <Path d="M21.9114 13.2917C22.6146 19.787 25.375 21.75 25.375 21.75H3.625C3.625 21.75 7.25 19.1722 7.25 10.15C7.25 8.09899 8.01384 6.13199 9.37348 4.68171C10.7331 3.23143 12.5772 2.41667 14.5 2.41667C14.9076 2.41667 15.3117 2.45328 15.7083 2.5248" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+          <Path d="M26.5833 6.04167C26.5833 8.0437 24.9604 9.66667 22.9583 9.66667C20.9563 9.66667 19.3333 8.0437 19.3333 6.04167C19.3333 4.03963 20.9563 2.41667 22.9583 2.41667C24.9604 2.41667 26.5833 4.03963 26.5833 6.04167Z" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+          <Path d="M16.5904 25.375C16.378 25.7412 16.0731 26.0452 15.7062 26.2565C15.3393 26.4678 14.9234 26.5791 14.5 26.5791C14.0766 26.5791 13.6607 26.4678 13.2938 26.2565C12.927 26.0452 12.622 25.7412 12.4096 25.375" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+        </Svg>
+      );
+    case 'download-window':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 29 29" fill="none" {...props}>
+          <Path d="M16.9167 25.375H4.41667C3.3121 25.375 2.41667 24.4796 2.41667 23.375V5.625C2.41667 4.52043 3.3121 3.625 4.41666 3.625H24.5833C25.6879 3.625 26.5833 4.52043 26.5833 5.625V16.9167" stroke={color} strokeWidth={2} strokeLinecap="round" />
+          <Path d="M2.41667 8.45833L26.5833 8.45833" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+          <Path d="M6.04167 6.05375L6.05375 6.04032M9.66667 6.05375L9.67875 6.04032M13.2917 6.05375L13.3038 6.04032" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+          <Path d="M23.5625 19.3333V26.5833M26.5833 23.5625L23.5625 26.5833L20.5417 23.5625" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+        </Svg>
+      );
+    case 'layers':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 28 28" fill="none" {...props}>
+          <Path d="M16.1475 3.69992L24.1818 8.81268C25.4168 9.59859 25.4168 11.4014 24.1818 12.1873L16.1475 17.3001C14.8372 18.1339 13.1628 18.1339 11.8525 17.3001L3.81817 12.1873C2.58318 11.4014 2.58317 9.59859 3.81817 8.81268L11.8525 3.69992C13.1628 2.86612 14.8372 2.86612 16.1475 3.69992Z" stroke={color} strokeWidth={2} />
+          <Path d="M21.3333 14L24.1818 15.8127C25.4168 16.5986 25.4168 18.4014 24.1818 19.1873L16.1475 24.3001C14.8372 25.1339 13.1628 25.1339 11.8525 24.3001L3.81817 19.1873C2.58318 18.4014 2.58318 16.5986 3.81818 15.8127L6.66667 14" stroke={color} strokeWidth={2} />
+        </Svg>
+      );
     case 'clock':
       return (
         <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" {...props}>
