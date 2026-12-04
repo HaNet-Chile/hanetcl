@@ -1,3 +1,4 @@
+import { expectSignOut } from '@/services/session-end';
 import {
   onAuthStateChanged,
   User,
@@ -363,6 +364,7 @@ export function useSession() {
     signOut: async () => {
       forgetPendingGoogle();
       await Promise.all([unregisterDevice(), forgetThisDevice()]);
+      expectSignOut();
       await firebaseSignOut(auth);
       await clearCache();
     },

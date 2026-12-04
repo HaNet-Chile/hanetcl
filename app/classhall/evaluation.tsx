@@ -1,3 +1,4 @@
+import { SaveFailedAlert } from '@/components/ui/save-failed-alert';
 import { TAB_BAR_CLEARANCE } from '@/components/AppTabBar';
 import { tabBarScrollProps } from '@/services/tab-bar-minimize';
 import { HallSkeleton } from '@/components/skeletons';
@@ -134,7 +135,10 @@ export default function HallEvaluationScreen() {
         evaluations: current.evaluations.map(item => (item.id === id ? { ...item, gradesPublishedAt: Date.now() } : item)),
       });
       setConfirmPublish(false);
+      setPublishError(null);
     } catch (publishFailure) {
+      // The question gives way to the pink alert, which stays until a retry works or they go back.
+      setConfirmPublish(false);
       setPublishError(describeAuthError(publishFailure, t('classhall.evaluation.noPudimosPublicarLasNotas')));
     } finally {
       setPublishing(false);
@@ -347,12 +351,20 @@ export default function HallEvaluationScreen() {
         title={t('classhall.evaluation.publicarGradescountNotas', { count: (evaluation?.gradesCount ?? 0), gradesCount: evaluation?.gradesCount ?? 0 })}
         body={t('classhall.evaluation.cadaEstudianteRecibeUnAviso', { title: evaluation?.title ?? 'esta evaluación' })}
       >
-        {!!publishError && <ThemedText accessibilityLiveRegion="assertive" style={styles.error}>{publishError}</ThemedText>}
         <HanetDialogActions>
           <HanetButton label={t('common.cancelar')} variant="surface" disabled={publishing} onPress={() => setConfirmPublish(false)} style={dialogStyles.action} />
           <HanetButton label={publishing ? t('common.publicando') : t('common.publicar')} variant="accent" disabled={publishing} onPress={publish} style={dialogStyles.action} />
         </HanetDialogActions>
       </HanetDialog>
+
+      <SaveFailedAlert
+        visible={!!publishError}
+        title={t('classhall.evaluation.noSePublicaronLasNotas')}
+        message={publishError ?? ''}
+        retrying={publishing}
+        onRetry={publish}
+        onBack={() => setPublishError(null)}
+      />
 
       <HanetDialog
         visible={confirming}

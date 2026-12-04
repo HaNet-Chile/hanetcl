@@ -3,6 +3,8 @@ import { DeviceRow } from '@/components/settings/device-row';
 import { SettingsGroup, SettingsLinkRow, SettingsNote, SettingsToggleRow } from '@/components/settings/settings-list';
 import { TopNotice } from '@/components/system/top-notice';
 import { UpdateAppPrompt } from '@/components/system/update-prompt';
+import { HanetPrompt } from '@/components/ui/hanet-prompt';
+import { SaveFailedAlert } from '@/components/ui/save-failed-alert';
 import { WhatsNewPrompt } from '@/components/system/whats-new-dialog';
 import { currentRelease } from '@/services/whats-new-prompt';
 import type { ReleaseSummary } from '@/services/whats-new-prompt';
@@ -31,6 +33,7 @@ export function StructureGroup() {
   const [now] = useState(() => Date.now());
   const [whatsNew, setWhatsNew] = useState<ReleaseSummary | null>(null);
   const [updateOpen, setUpdateOpen] = useState(false);
+  const [alertOpen, setAlertOpen] = useState<'session' | 'save' | null>(null);
 
   return (
     <>
@@ -115,6 +118,32 @@ export function StructureGroup() {
         <Note>Activar notificaciones está en Notificaciones y Agregar a inicio en Web.</Note>
       </Section>
       <UpdateAppPrompt visible={updateOpen} onUpdate={() => setUpdateOpen(false)} onNotNow={() => setUpdateOpen(false)} />
+
+      <Section
+        title="Alerta que no se salta"
+        description="La misma tarjeta en rosado (Figma, alertas de Wallet) para lo que no se puede pasar por alto: la sesión se cerró sola o algo importante no se guardó. No se cierra arrastrando ni tocando afuera, solo con sus botones; el de la izquierda es una flecha para volver. Al llegar vibra como un aviso del sistema. Se usa poco: una pregunta va en blanco y una confirmación sigue siendo el diálogo tipo alerta."
+        source="components/ui/hanet-prompt.tsx · HanetPrompt tone=&quot;alert&quot;; save-failed-alert.tsx · SaveFailedAlert; components/system/session-ended-alert.tsx"
+      >
+        <HanetButton label="Tu sesión se cerró" variant="surface" onPress={() => setAlertOpen('session')} />
+        <HanetButton label="No se guardó" variant="surface" onPress={() => setAlertOpen('save')} />
+      </Section>
+      <HanetPrompt
+        visible={alertOpen === 'session'}
+        tone="alert"
+        onRequestClose={() => setAlertOpen(null)}
+        icon="lock"
+        title="Tu sesión se cerró"
+        body="Tu contraseña cambió o se cerró la sesión en todos tus dispositivos. Vuelve a entrar para seguir usando HaNet."
+        primary={{ label: 'Iniciar sesión', onPress: () => setAlertOpen(null) }}
+      />
+      <SaveFailedAlert
+        visible={alertOpen === 'save'}
+        title="No se publicaron las notas"
+        message="No pudimos conectarnos con HaNet. Revisa tu conexión."
+        retrying={false}
+        onRetry={() => setAlertOpen(null)}
+        onBack={() => setAlertOpen(null)}
+      />
 
       <Section
         title="Resumen al actualizar"

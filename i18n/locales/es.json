@@ -558,6 +558,7 @@
       "noPudimosEliminarLaEvaluacion": "No pudimos eliminar la evaluación. Inténtalo nuevamente.",
       "noPudimosPublicarLasNotas": "No pudimos publicar las notas. Inténtalo nuevamente.",
       "noPudimosSubirLaT": "No pudimos subir la T.E. Inténtalo nuevamente.",
+      "noSePublicaronLasNotas": "No se publicaron las notas",
       "notas": "Notas",
       "pdfOFoto": "PDF o foto",
       "ponerNotas": "Poner notas",
@@ -810,6 +811,7 @@
       "noCierresLaAppHasta": "No cierres la app hasta que termine.",
       "noPudimosAbrirLaFoto": "No pudimos abrir la foto.",
       "noPudimosEntregarLaTarea": "No pudimos entregar la tarea. Revisa tu conexión e inténtalo nuevamente.",
+      "noSeEntregoLaTarea": "No se entregó la tarea",
       "paraTareasEnElCuaderno": "Para tareas en el cuaderno o en papel: que se vea toda la hoja, con buena luz.",
       "pdfWordPowerpointExcelO": "PDF, Word, PowerPoint, Excel o imagen, hasta 10 MB cada uno. Vínculos a Drive, Canva, YouTube u otros.",
       "porEjemploQueParteTe": "Por ejemplo, qué parte te costó.",
@@ -1681,6 +1683,10 @@
         "lasCapturasNoSirvenPara": "Las capturas no sirven para entrar",
         "tuHnQrCambiaCada": "Tu HN-QR cambia cada 30 segundos, así que una captura no funciona. Muéstralo en vivo desde la app."
       },
+      "sessionEndedAlert": {
+        "tuContrasenaCambioOSe": "Tu contraseña cambió o se cerró la sesión en todos tus dispositivos. Vuelve a entrar para seguir usando HaNet.",
+        "tuSesionSeCerro": "Tu sesión se cerró"
+      },
       "updatePrompt": {
         "actualizaHanet": "Actualiza HaNet",
         "actualizando": "Actualizando…",
@@ -1807,6 +1813,10 @@
       "keyboard": {
         "bajarElTeclado": "Bajar el teclado",
         "bajarTeclado": "Bajar teclado"
+      },
+      "saveFailedAlert": {
+        "intentando": "Intentando…",
+        "volverAIntentar": "Volver a intentar"
       },
       "sheetFrame": {
         "cerrarHoja": "Cerrar hoja"
@@ -2868,6 +2878,7 @@
       "noHayNadieAQuien": "No hay nadie a quien le llegue. Revisa a quién se la envías.",
       "noPudimosEnviarLaNotificacion": "No pudimos enviar la notificación.",
       "noPudimosRevisarAQuien": "No pudimos revisar a quién le llega.",
+      "noSeEnvioLaNotificacion": "No se envió la notificación",
       "porEjemploMananaLaEntrada": "Por ejemplo: Mañana la entrada es por el portón de calle Montt.",
       "quedaEnEnviadasEnOrganizar": "Queda en Enviadas, en Organizar. A quien apagó estos avisos no le suena, pero la ve en Notificaciones.",
       "sinEstoLeLlegaSolo": "Sin esto, le llega solo a los estudiantes.",

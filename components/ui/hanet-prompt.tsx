@@ -29,6 +29,13 @@ type Props = {
   /** The quiet button on the left ("Ahora no"). Without it the main one takes the whole row. */
   secondary?: Action;
   primary: Action;
+  /**
+   * "alert" is the pink card (Figma, Wallet alerts) for something that cannot
+   * be skipped: the session ended, this version stopped working, something
+   * important was not saved. It never closes by swiping or tapping outside,
+   * only with its buttons, and its secondary button is a back arrow.
+   */
+  tone?: 'prompt' | 'alert';
 };
 
 // Figma: the card sits 13 px from the sides and the bottom of the phone.
@@ -47,7 +54,8 @@ const WIDE = 720;
  * confirmation stays a HanetDialog. Same drawing on iPhone, Android and the
  * web; on a wide window it floats in the middle.
  */
-export function HanetPrompt({ visible, onRequestClose, icon, title, body, children, secondary, primary }: Props) {
+export function HanetPrompt({ visible, onRequestClose, icon, title, body, children, secondary, primary, tone = 'prompt' }: Props) {
+  const alert = tone === 'alert';
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const wide = width >= WIDE;
@@ -56,29 +64,35 @@ export function HanetPrompt({ visible, onRequestClose, icon, title, body, childr
   const busy = !!primary.disabled || !!secondary?.disabled;
 
   // A soft tap as it lands (not when it starts rising), like the system's own sheets.
+  // An alert lands with the system's warning pattern instead.
   useEffect(() => {
     if (!visible || Platform.OS === 'web') return;
-    const timer = setTimeout(() => void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft).catch(() => undefined), LAND_MS);
+    const timer = setTimeout(() => {
+      const tap = alert
+        ? Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
+        : Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft);
+      void tap.catch(() => undefined);
+    }, LAND_MS);
     return () => clearTimeout(timer);
-  }, [visible]);
+  }, [alert, visible]);
 
   // The card hugs the phone's bottom corners; it only lifts when the home bar would cover the buttons.
   const bottom = wide ? EDGE : Math.max(EDGE, insets.bottom - 18);
 
   return (
-    <AlertModal visible={visible} onRequestClose={onRequestClose} motion="rise" scrimColor={AppColors.promptScrim} swipeToDismiss={!busy}>
+    <AlertModal visible={visible} onRequestClose={onRequestClose} motion="rise" scrimColor={AppColors.promptScrim} swipeToDismiss={!busy && !alert}>
       <View style={[styles.overlay, wide ? styles.overlayWide : { paddingBottom: bottom }]}>
-        <Backdrop enabled={!busy} onPress={onRequestClose} />
-        <View accessibilityViewIsModal style={styles.card}>
+        <Backdrop enabled={!busy && !alert} onPress={onRequestClose} />
+        <View accessibilityViewIsModal style={[styles.card, alert && styles.cardAlert]}>
           <CustomIcon name={icon} size={29} color={AppColors.controlOnActive} />
-          <ThemedText accessibilityRole="header" style={styles.title}>{title}</ThemedText>
+          <ThemedText accessibilityRole="header" style={[styles.title, alert && styles.titleAlert]}>{title}</ThemedText>
           {paragraphs.map(text => (
-            <ThemedText key={text} style={styles.body}>{text}</ThemedText>
+            <ThemedText key={text} style={[styles.body, alert && styles.bodyAlert]}>{text}</ThemedText>
           ))}
           {children}
           <View style={styles.actions}>
-            {secondary && <PromptButton action={secondary} side="left" />}
-            <PromptButton action={primary} side={secondary ? 'right' : 'whole'} />
+            {secondary && (alert ? <BackButton action={secondary} /> : <PromptButton action={secondary} side="left" />)}
+            <PromptButton action={primary} side={secondary ? 'right' : 'whole'} alert={alert} />
           </View>
         </View>
       </View>
@@ -100,7 +114,24 @@ function Backdrop({ enabled, onPress }: { enabled: boolean; onPress: () => void 
   );
 }
 
-function PromptButton({ action, side }: { action: Action; side: 'left' | 'right' | 'whole' }) {
+/** The alert's way out: a white arrow on the left of the split pill (the label is for screen readers). */
+function BackButton({ action }: { action: Action }) {
+  const disabled = !!action.disabled;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={action.label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={action.onPress}
+      style={({ pressed }) => [styles.button, styles.back, pressed && !disabled && AppPressed, disabled && styles.disabled]}
+    >
+      <CustomIcon name="arrow-left" size={24} color={AppColors.controlOnActive} />
+    </Pressable>
+  );
+}
+
+function PromptButton({ action, side, alert }: { action: Action; side: 'left' | 'right' | 'whole'; alert?: boolean }) {
   const disabled = !!action.disabled;
   return (
     <Pressable
@@ -112,11 +143,12 @@ function PromptButton({ action, side }: { action: Action; side: 'left' | 'right'
       style={({ pressed }) => [
         styles.button,
         styles[side],
+        alert && styles.buttonAlert,
         pressed && !disabled && AppPressed,
         disabled && styles.disabled,
       ]}
     >
-      <ThemedText numberOfLines={1} style={styles.label}>{action.label}</ThemedText>
+      <ThemedText numberOfLines={1} style={[styles.label, alert && styles.labelAlert]}>{action.label}</ThemedText>
     </Pressable>
   );
 }
@@ -143,6 +175,9 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     backgroundColor: AppColors.controlActive,
   },
+  cardAlert: {
+    backgroundColor: AppColors.accent,
+  },
   title: {
     marginVertical: 4,
     fontFamily: 'DMSans_700Bold',
@@ -153,6 +188,9 @@ const styles = StyleSheet.create({
     color: AppColors.controlOnActive,
     opacity: 0.75,
   },
+  titleAlert: {
+    opacity: 1,
+  },
   body: {
     alignSelf: 'stretch',
     fontFamily: 'DMSans_500Medium',
@@ -161,6 +199,13 @@ const styles = StyleSheet.create({
     letterSpacing: -0.35,
     textAlign: 'center',
     color: AppColors.controlOnActive,
+  },
+  // Figma (Wallet alerts): the text is bigger and bolder on the pink.
+  bodyAlert: {
+    fontFamily: 'DMSans_600SemiBold',
+    fontSize: 16,
+    lineHeight: 24,
+    letterSpacing: -0.4,
   },
   actions: {
     alignSelf: 'stretch',
@@ -201,6 +246,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: 30,
     borderRadius: 70,
     backgroundColor: AppColors.surfaceRaised,
+  },
+  back: {
+    width: 93,
+    borderTopLeftRadius: 31,
+    borderBottomLeftRadius: 31,
+    borderTopRightRadius: 10,
+    borderBottomRightRadius: 10,
+    backgroundColor: AppColors.textPrimary,
+  },
+  buttonAlert: {
+    backgroundColor: AppColors.textPrimary,
+  },
+  labelAlert: {
+    color: AppColors.controlOnActive,
   },
   label: {
     fontFamily: 'DMSans_600SemiBold',
