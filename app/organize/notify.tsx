@@ -1,3 +1,4 @@
+import { SaveFailedAlert } from '@/components/ui/save-failed-alert';
 import { hallFormStyles as styles } from '@/components/classhall/hall-form';
 import { NoticePreview, StudentPicker } from '@/components/organize/notice-ui';
 import { ThemedText } from '@/components/themed-text';
@@ -116,6 +117,9 @@ function NotifyScreen() {
     }
   };
 
+  // A notification that did not go out: the pink alert, which keeps what was written.
+  const [failed, setFailed] = useState<string | null>(null);
+
   const go = async () => {
     if (!audience || busy) return;
     setBusy(true);
@@ -124,10 +128,11 @@ function NotifyScreen() {
       const reached = await sendNotice({ audience, body: body.trim(), link });
       setConfirm(null);
       setSent(reached);
+      setFailed(null);
       if (Platform.OS !== 'web') void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (err) {
       setConfirm(null);
-      setError(describeAuthError(err, t('organize.notify.noPudimosEnviarLaNotificacion')));
+      setFailed(describeAuthError(err, t('organize.notify.noPudimosEnviarLaNotificacion')));
     } finally {
       setBusy(false);
     }
@@ -301,6 +306,14 @@ function NotifyScreen() {
           <HanetButton label={busy ? t('common.enviando') : t('components.tools.verbGames.enviar')} variant="accent" onPress={() => void go()} disabled={busy} style={dialogStyles.action} />
         </HanetDialogActions>
       </HanetDialog>
+      <SaveFailedAlert
+        visible={!!failed}
+        title={t('organize.notify.noSeEnvioLaNotificacion')}
+        message={failed ?? ''}
+        retrying={busy}
+        onRetry={() => void go()}
+        onBack={() => setFailed(null)}
+      />
     </KeyboardScroll>
   );
 }

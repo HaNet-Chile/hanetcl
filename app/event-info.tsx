@@ -566,7 +566,7 @@ function ComingSoonButton({ label, tall, dark }: { label: string; tall?: boolean
       accessibilityRole="button"
       accessibilityLabel={t('explore.labelProximamente', { label })}
       accessibilityState={{ disabled: true }}
-      style={[styles.actionButton, tall && styles.actionButtonTall, dark && styles.actionButtonDark]}
+      style={[styles.actionButton, styles.actionButtonSoon, tall && styles.actionButtonTall, dark && styles.actionButtonDark]}
     >
       <ThemedText style={[styles.actionLabel, dark && styles.actionLabelDark]}>{label}</ThemedText>
       <ThemedText style={[styles.actionSoon, dark && styles.actionLabelDark]}>{t('common.proximamente')}</ThemedText>
@@ -681,6 +681,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: AppColors.controlActive,
+  },
+  // Only what does not exist yet looks faded; a button that opens ClassHall stays solid.
+  actionButtonSoon: {
     opacity: 0.55,
   },
   actionButtonTall: {
