@@ -38,7 +38,8 @@ type IconProps = SvgProps & {
     | 'view-year'
     | 'bell-notification' // Iconoir Bell Notification (HanetPrompt)
     | 'download-window' // Iconoir Download Data Window (HanetPrompt)
-    | 'layers'; // Iconoir Apple Shortcuts (HanetPrompt)
+    | 'layers' // Iconoir Apple Shortcuts (HanetPrompt)
+    | 'id-clipboard'; // A clipboard with a person (HanetPrompt: verify the institution's data)
   size?: number;
   color?: string;
 }
@@ -60,6 +61,15 @@ export function CustomIcon({ name, size = 24, color = AppColors.textPrimary, ...
           <Path d="M2.41667 8.45833L26.5833 8.45833" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
           <Path d="M6.04167 6.05375L6.05375 6.04032M9.66667 6.05375L9.67875 6.04032M13.2917 6.05375L13.3038 6.04032" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
           <Path d="M23.5625 19.3333V26.5833M26.5833 23.5625L23.5625 26.5833L20.5417 23.5625" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+        </Svg>
+      );
+    case 'id-clipboard':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 29 29" fill="none" {...props}>
+          <Path d="M10.5 4.83333H7.25C6.14543 4.83333 5.25 5.72876 5.25 6.83333V24.1667C5.25 25.2712 6.14543 26.1667 7.25 26.1667H21.75C22.8546 26.1667 23.75 25.2712 23.75 24.1667V6.83333C23.75 5.72876 22.8546 4.83333 21.75 4.83333H18.5" stroke={color} strokeWidth={2} strokeLinecap="round" />
+          <Path d="M10.5 3.41667C10.5 2.86438 10.9477 2.41667 11.5 2.41667H17.5C18.0523 2.41667 18.5 2.86438 18.5 3.41667V6.25C18.5 6.80228 18.0523 7.25 17.5 7.25H11.5C10.9477 7.25 10.5 6.80228 10.5 6.25V3.41667Z" stroke={color} strokeWidth={2} strokeLinejoin="round" />
+          <Circle cx="14.5" cy="14" r="3" stroke={color} strokeWidth={2} />
+          <Path d="M9.66667 21.75C10.4 19.6 12.25 18.5 14.5 18.5C16.75 18.5 18.6 19.6 19.3333 21.75" stroke={color} strokeWidth={2} strokeLinecap="round" />
         </Svg>
       );
     case 'layers':

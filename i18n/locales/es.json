@@ -2659,7 +2659,7 @@
     "correoInstitucional": "Correo institucional",
     "escribeTuCorreoInstitucional": "Escribe tu correo institucional.",
     "esperandoQueConfirmes": "Esperando que confirmes…",
-    "estudianteInstitutionname": "•  Estudiante, {{institutionName}}",
+    "estudianteInstitutionname2": "Estudiante, {{institutionName}}",
     "institutionnamePideComprobarQuienEres": "{{institutionName}} pide comprobar quién eres antes de entrar.",
     "laMasRapida": "La más rápida",
     "noPudimosCargarTuInstitucion": "No pudimos cargar tu institución. Inténtalo nuevamente.",
