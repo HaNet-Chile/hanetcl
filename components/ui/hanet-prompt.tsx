@@ -32,6 +32,8 @@ type Props = {
 
 // Figma: the card sits 13 px from the sides and the bottom of the phone.
 const EDGE = 13;
+// About when the rising spring reaches its place (AlertModal's RISE_OPEN).
+const LAND_MS = 280;
 // From this width (web on a computer, a tablet) the card floats in the middle.
 const WIDE = 720;
 
@@ -50,9 +52,11 @@ export function HanetPrompt({ visible, onRequestClose, icon, title, body, childr
   const wide = width >= WIDE;
   const paragraphs = body == null ? [] : Array.isArray(body) ? body : [body];
 
-  // A soft tap when it lands, like the system's own sheets.
+  // A soft tap as it lands (not when it starts rising), like the system's own sheets.
   useEffect(() => {
-    if (visible && Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft).catch(() => undefined);
+    if (!visible || Platform.OS === 'web') return;
+    const timer = setTimeout(() => void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft).catch(() => undefined), LAND_MS);
+    return () => clearTimeout(timer);
   }, [visible]);
 
   // The card hugs the phone's bottom corners; it only lifts when the home bar would cover the buttons.
