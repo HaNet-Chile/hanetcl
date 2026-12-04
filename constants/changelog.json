@@ -1,6 +1,24 @@
 {
   "releases": [
     {
+      "version": "0.20.4-beta",
+      "date": "2026-12-04",
+      "title": "",
+      "items": [
+        "Las preguntas de HaNet tienen un diseño nuevo: una tarjeta que sube desde abajo, en iPhone, Android y la web.",
+        "Cuando hay una actualización descargada, HaNet te ofrece actualizar desde el Inicio.",
+        "La guía para agregar HaNet a tu pantalla de inicio se ve más clara.",
+        "Al vincularte con tu institución, la verificación de tus datos usa el diseño nuevo.",
+        "En el detalle de una evaluación del Calendar, el botón de la tabla de especificaciones ya no se ve apagado.",
+        "Si tu sesión se cierra sola (cambió tu contraseña o se cerró en todos tus dispositivos), HaNet te avisa por qué.",
+        "Si no se publican las notas, no se envía una notificación o no se entrega una tarea, un aviso te deja volver a intentarlo sin perder lo escrito."
+      ],
+      "highlights": [
+        "Las preguntas de HaNet ahora suben desde abajo con un diseño nuevo.",
+        "HaNet te avisa cuando hay una actualización lista."
+      ]
+    },
+    {
       "version": "0.20.3-beta",
       "date": "2026-12-01",
       "title": "",
