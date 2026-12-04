@@ -108,7 +108,7 @@ export function StructureGroup() {
 
       <Section
         title="Pregunta con personalidad"
-        description="Para lo que HaNet pregunta por su cuenta: activar notificaciones, actualizar y agregarla a la pantalla de inicio. Una tarjeta clara que sube desde abajo sobre la pantalla oscurecida, con un ícono, un título grande, el texto y dos botones que forman una sola píldora partida (afuera redondos, casi rectos donde se juntan). Igual en iPhone, Android y la web; en una ventana ancha queda al centro. Al llegar da un toque suave (no en la web). Una confirmación simple sigue siendo el diálogo tipo alerta."
+        description="Para lo que HaNet pregunta por su cuenta: activar notificaciones, actualizar y agregarla a la pantalla de inicio. Una tarjeta clara que sube desde abajo sobre la pantalla oscurecida, con un ícono, un título grande, el texto y dos botones que forman una sola píldora partida (afuera redondos, casi rectos donde se juntan). Igual en iPhone, Android y la web; en una ventana ancha queda al centro. Entra como una hoja de iOS y al llegar da un toque suave (no en la web). Cuando ya aterrizó se descarta arrastrándola hacia abajo o tocando afuera; mientras entra, no. Una confirmación simple sigue siendo el diálogo tipo alerta."
         source="components/ui/hanet-prompt.tsx · HanetPrompt (sobre AlertModal con motion rise); update-prompt.tsx · UpdateDialog y UpdateAppPrompt"
       >
         <HanetButton label="Actualiza HaNet" variant="surface" onPress={() => setUpdateOpen(true)} />

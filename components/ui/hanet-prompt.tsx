@@ -1,11 +1,12 @@
 import { ThemedText } from '@/components/themed-text';
-import { AlertModal } from '@/components/ui/alert-modal';
+import { AlertModal, useAlertModalSettled } from '@/components/ui/alert-modal';
 import { CustomIcon } from '@/components/ui/custom-icon';
 import { AppColors, AppPressed } from '@/constants/design-tokens';
 import * as Haptics from 'expo-haptics';
 import React, { useEffect } from 'react';
 import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { t } from '@/i18n';
 
 type IconName = React.ComponentProps<typeof CustomIcon>['name'];
 
@@ -51,6 +52,8 @@ export function HanetPrompt({ visible, onRequestClose, icon, title, body, childr
   const { width } = useWindowDimensions();
   const wide = width >= WIDE;
   const paragraphs = body == null ? [] : Array.isArray(body) ? body : [body];
+  // While an action runs (asking for the permission, updating) it stays put.
+  const busy = !!primary.disabled || !!secondary?.disabled;
 
   // A soft tap as it lands (not when it starts rising), like the system's own sheets.
   useEffect(() => {
@@ -63,8 +66,9 @@ export function HanetPrompt({ visible, onRequestClose, icon, title, body, childr
   const bottom = wide ? EDGE : Math.max(EDGE, insets.bottom - 18);
 
   return (
-    <AlertModal visible={visible} onRequestClose={onRequestClose} motion="rise" scrimColor={AppColors.promptScrim}>
+    <AlertModal visible={visible} onRequestClose={onRequestClose} motion="rise" scrimColor={AppColors.promptScrim} swipeToDismiss={!busy}>
       <View style={[styles.overlay, wide ? styles.overlayWide : { paddingBottom: bottom }]}>
+        <Backdrop enabled={!busy} onPress={onRequestClose} />
         <View accessibilityViewIsModal style={styles.card}>
           <CustomIcon name={icon} size={29} color={AppColors.controlOnActive} />
           <ThemedText accessibilityRole="header" style={styles.title}>{title}</ThemedText>
@@ -79,6 +83,20 @@ export function HanetPrompt({ visible, onRequestClose, icon, title, body, childr
         </View>
       </View>
     </AlertModal>
+  );
+}
+
+/** Tapping outside the card dismisses it, once it has landed. */
+function Backdrop({ enabled, onPress }: { enabled: boolean; onPress: () => void }) {
+  const settled = useAlertModalSettled();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t('common.cerrar')}
+      disabled={!enabled || !settled}
+      onPress={onPress}
+      style={StyleSheet.absoluteFill}
+    />
   );
 }
 
