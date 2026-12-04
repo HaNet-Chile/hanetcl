@@ -179,10 +179,14 @@ const styles = StyleSheet.create({
     backgroundColor: AppColors.accent,
   },
   title: {
-    marginVertical: 4,
+    // iOS clips whatever sits above the line box: a line shorter than the
+    // font cut the accents (Á, É, ó). A taller line, with the extra taken
+    // back from the margin, keeps the Figma spacing.
+    marginVertical: -1,
+    paddingTop: 2,
     fontFamily: 'DMSans_700Bold',
     fontSize: 32,
-    lineHeight: 31,
+    lineHeight: 39,
     letterSpacing: -1.28,
     textAlign: 'center',
     color: AppColors.controlOnActive,
