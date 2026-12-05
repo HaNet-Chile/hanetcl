@@ -1,6 +1,6 @@
 import { AppColors, AppFlexFonts, AppTileLift, AppType } from '@/constants/design-tokens';
 import React from 'react';
-import { Pressable, View, StyleSheet, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, View, StyleSheet, useWindowDimensions } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { useRouter } from 'expo-router';
 import { MarqueeLine } from '@/components/events/event-ui';
@@ -65,7 +65,11 @@ function TodayDate() {
   return (
     <View style={[styles.todayDate, narrow && styles.todayDateNarrow]} accessible={false} importantForAccessibility="no-hide-descendants">
       <ThemedText numberOfLines={1} style={styles.todayWeekday}>{weekdaysShort()[today.getDay()]}</ThemedText>
-      <ThemedText numberOfLines={1} style={[styles.todayNumber, narrow && styles.todayNumberNarrow]}>{today.getDate()}</ThemedText>
+      <ThemedText numberOfLines={1} style={[
+          styles.todayNumber,
+          narrow && styles.todayNumberNarrow,
+          today.getDate() < 10 && (narrow ? styles.todayNumberSingleNarrow : styles.todayNumberSingle),
+        ]}>{today.getDate()}</ThemedText>
     </View>
   );
 }
@@ -405,9 +409,14 @@ const styles = StyleSheet.create({
     paddingRight: 18,
     alignItems: 'center',
     justifyContent: 'center',
+    // Digits have no descenders, so the number's line box leaves empty room
+    // under the ink and the date sat high. Measured on the ink (iPhone
+    // capture and web, 2026-12-05) so it stays centered in the card.
+    transform: [{ translateY: Platform.select({ ios: 6, default: 2.5 }) }],
   },
   todayDateNarrow: {
     paddingRight: 12,
+    transform: [{ translateY: Platform.select({ ios: 4.7, default: 1.5 }) }],
   },
   todayNumberNarrow: {
     fontSize: 36,
@@ -427,6 +436,15 @@ const styles = StyleSheet.create({
     lineHeight: 48,
     letterSpacing: -1.5,
     color: AppColors.textOnLight,
+    includeFontPadding: false,
+  },
+  // On the web a lone digit's ink lands right of the weekday (3 pt for "5";
+  // under 1 pt on the iPhone, and two digits already line up).
+  todayNumberSingle: {
+    transform: [{ translateX: Platform.OS === 'web' ? -3 : 0 }],
+  },
+  todayNumberSingleNarrow: {
+    transform: [{ translateX: Platform.OS === 'web' ? -1.25 : 0 }],
   },
   sideBadgePressed: {
     opacity: 0.8,
