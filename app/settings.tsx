@@ -4,6 +4,7 @@ import { GoogleAccountSetting } from '@/components/settings/google-account-setti
 import { HomeCalendarSetting } from '@/components/settings/home-calendar-setting';
 import { MorningTimeRow, morningLabel } from '@/components/settings/morning-time-row';
 import { SettingsGroup, SettingsLinkRow, SettingsNote, SettingsToggleRow } from '@/components/settings/settings-list';
+import { LIQUID_GLASS, setPieceGlass, usePieceGlass } from '@/components/ui/liquid-glass';
 import { ThemedText } from '@/components/themed-text';
 import { HanetAvatar } from '@/components/ui/hanet-avatar';
 import { APP_RELEASE_STAGE, APP_VERSION, APP_VERSION_LABEL } from '@/constants/app-version';
@@ -42,6 +43,7 @@ export default function SettingsScreen() {
   const pageScroll = useDocumentScroll();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const pieceGlass = usePieceGlass();
   const { user, signOut } = useSession();
 
   const iconsAvailable = canChangeAppIcon();
@@ -407,6 +409,17 @@ export default function SettingsScreen() {
                   disabled={savingLock || !gradesLock.ready || !lockAvailable}
                 />
               </SettingsGroup>
+
+              {LIQUID_GLASS && (
+                <SettingsGroup title={t('settings.apariencia')} footer={t('settings.losTilesDelInicioY')}>
+                  <SettingsToggleRow
+                    icon="water-outline"
+                    label={t('settings.vidrioDeIos')}
+                    value={pieceGlass}
+                    onChange={setPieceGlass}
+                  />
+                </SettingsGroup>
+              )}
 
               <View style={styles.block}>
                 <ThemedText accessibilityRole="header" style={styles.groupTitle}>{t('settings.iconoDeLaApp')}</ThemedText>

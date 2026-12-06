@@ -1,4 +1,5 @@
 import { ThemedText } from '@/components/themed-text';
+import { GlassBox, useNativeGlassPiece } from '@/components/ui/liquid-glass';
 import { tabBarScrollProps } from '@/services/tab-bar-minimize';
 import { PageHeader } from '@/components/ui/page-header';
 import { MessageCard } from '@/components/ui/message-card';
@@ -41,6 +42,8 @@ export default function ToolsScreen() {
   const done = !!state?.result;
   // Beside the side navigation (wide web window) the tools share rows of three.
   const wide = useWide();
+  // On the real glass the pink icons lose contrast: they go white (muxp, 2026-12-05).
+  const iconColor = useNativeGlassPiece().native ? AppColors.textPrimary : AppColors.accent;
 
   const scaleCard = (
     <Pressable
@@ -49,9 +52,9 @@ export default function ToolsScreen() {
       onPress={() => router.push('/tools/scale')}
       style={({ pressed }) => [styles.card, styles.small, wide && styles.fill, pressed && AppPressed]}
     >
-      <View style={styles.iconTile}>
-        <Ionicons name="list-outline" size={22} color={AppColors.accent} />
-      </View>
+      <GlassBox radius={12} color={AppColors.accentTint} style={styles.iconTile}>
+        <Ionicons name="list-outline" size={22} color={iconColor} />
+      </GlassBox>
       <ThemedText style={styles.smallTitle}>{t('tools.scale.escalaDeNotas')}</ThemedText>
       <ThemedText style={styles.cardText}>{t('tools.dePuntosANotasDe')}</ThemedText>
     </Pressable>
@@ -63,9 +66,9 @@ export default function ToolsScreen() {
       onPress={() => router.push('/tools/grades')}
       style={({ pressed }) => [styles.card, styles.small, wide && styles.fill, pressed && AppPressed]}
     >
-      <View style={styles.iconTile}>
-        <Ionicons name="calculator-outline" size={22} color={AppColors.accent} />
-      </View>
+      <GlassBox radius={12} color={AppColors.accentTint} style={styles.iconTile}>
+        <Ionicons name="calculator-outline" size={22} color={iconColor} />
+      </GlassBox>
       <ThemedText style={styles.smallTitle}>{t('tools.grades.calculadoraDeNotas')}</ThemedText>
       <ThemedText style={styles.cardText}>{t('tools.tuPromedioYCuantoNecesitas')}</ThemedText>
     </Pressable>
@@ -79,9 +82,9 @@ export default function ToolsScreen() {
       style={({ pressed }) => [styles.card, wide && styles.fill, pressed && AppPressed]}
     >
       <View style={styles.cardTop}>
-        <View style={styles.iconTile}>
-          <Ionicons name="language-outline" size={22} color={AppColors.accent} />
-        </View>
+        <GlassBox radius={12} color={AppColors.accentTint} style={styles.iconTile}>
+          <Ionicons name="language-outline" size={22} color={iconColor} />
+        </GlassBox>
       </View>
       <ThemedText style={styles.cardTitle}>{t('common.verbosEnIngles')}</ThemedText>
       <ThemedText style={styles.cardText}>{t('tools.practicaElInfinitivoElPasado')}</ThemedText>
@@ -114,15 +117,15 @@ export default function ToolsScreen() {
             <View style={styles.cardTop}>
               <View style={styles.iconRow}>
                 {(['qui', 'len', 'vis'] as const).map(area => (
-                  <View key={area} style={styles.iconTile}>
-                    <AreaIcon area={area} size={22} color={AppColors.accent} />
-                  </View>
+                  <GlassBox key={area} radius={12} color={AppColors.accentTint} style={styles.iconTile}>
+                    <AreaIcon area={area} size={22} color={iconColor} />
+                  </GlassBox>
                 ))}
               </View>
-              <View style={[styles.status, done && styles.statusDone]}>
-                {done && <Ionicons name="checkmark" size={14} color={AppColors.accent} />}
+              <GlassBox radius={13} color={done ? AppColors.accentTint : AppColors.surfaceMuted} style={[styles.status, done && styles.statusDone]}>
+                {done && <Ionicons name="checkmark" size={14} color={iconColor} />}
                 <ThemedText style={styles.statusText}>{done ? t('tools.respondido') : t('tools.disponible')}</ThemedText>
-              </View>
+              </GlassBox>
             </View>
             <ThemedText style={styles.cardTitle}>{t('tools.electividad.hanetElectividad')}</ThemedText>
             <ThemedText style={styles.cardText}>{t('tools.testDeInteresesParaElegir2')}</ThemedText>

@@ -1,4 +1,5 @@
 import { TAB_BAR_CLEARANCE } from '@/components/AppTabBar';
+import { GlassBackdrop, useNativeGlassPiece } from '@/components/ui/liquid-glass';
 import { tabBarScrollProps } from '@/services/tab-bar-minimize';
 import { HallListSkeleton } from '@/components/skeletons';
 import { GradesTile } from '@/components/grades/grades-tile';
@@ -147,6 +148,7 @@ export default function ClassHallScreen() {
   const courseHalls = halls?.filter(hall => hall.plan === 'comun') ?? [];
   const joinedHalls = halls?.filter(hall => hall.plan !== 'comun') ?? [];
   const open = (hall: Hall) => router.push({ pathname: '/classhall/hall', params: { id: hall.id } });
+  const nativeGlass = useNativeGlassPiece();
   const canCreate = loadedCanCreate ?? kept?.canCreate ?? false;
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -219,16 +221,18 @@ export default function ClassHallScreen() {
           <Pressable
             accessibilityRole="button"
             onPress={() => router.push('/classhall/join')}
-            style={({ pressed }) => [styles.action, wide && styles.actionWide, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.action, wide && styles.actionWide, nativeGlass.clear, pressed && (nativeGlass.pressed ?? styles.pressed)]}
           >
+            <GlassBackdrop radius={AppRadii.pill} color={AppColors.primary} />
             <ThemedText numberOfLines={1} style={styles.actionText}>{t('classhall.unirseAUnHall')}</ThemedText>
           </Pressable>
           {canCreate && (
             <Pressable
               accessibilityRole="button"
               onPress={() => router.push('/classhall/create')}
-              style={({ pressed }) => [styles.action, wide && styles.actionWide, pressed && styles.pressed]}
+              style={({ pressed }) => [styles.action, wide && styles.actionWide, nativeGlass.clear, pressed && (nativeGlass.pressed ?? styles.pressed)]}
             >
+              <GlassBackdrop radius={AppRadii.pill} color={AppColors.primary} />
               <ThemedText numberOfLines={1} style={styles.actionText}>{t('classhall.create.crearUnHall')}</ThemedText>
             </Pressable>
           )}

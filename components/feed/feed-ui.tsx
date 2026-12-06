@@ -1,4 +1,5 @@
 import { FeedEventCard, FeedPollView } from '@/components/feed/feed-attachments';
+import { GlassBackdrop, GlassBox, useNativeGlassPiece } from '@/components/ui/liquid-glass';
 import { FeedMarkdown } from '@/components/feed/feed-markdown';
 import { ThemedText } from '@/components/themed-text';
 import { CustomIcon } from '@/components/ui/custom-icon';
@@ -65,11 +66,11 @@ export function SpaceTile({ space, selected, onPress }: { space: FeedSpace; sele
       style={({ pressed }) => [styles.tile, pressed && AppPressed]}
     >
       <View style={[styles.tileRing, selected && styles.tileRingSelected]}>
-        <View style={[styles.tileFace, { backgroundColor: SPACE_TINTS[group] ?? AppColors.surfaceMuted }]}>
+        <GlassBox radius={22} color={SPACE_TINTS[group] ?? AppColors.surfaceMuted} style={[styles.tileFace, { backgroundColor: SPACE_TINTS[group] ?? AppColors.surfaceMuted }]}>
           {group === 'hanet'
             ? <Isotipo size={34} />
             : <ThemedText maxFontSizeMultiplier={1} style={styles.tileInitials}>{space.initials}</ThemedText>}
-        </View>
+        </GlassBox>
       </View>
       <ThemedText numberOfLines={1} maxFontSizeMultiplier={1.2} style={[styles.tileLabel, selected && styles.tileLabelSelected]}>
         {space.name.replace(/^Comunidad /, '')}
@@ -122,6 +123,9 @@ export function ReactionChips({ reactions, busyEmoji, open, onToggleOpen, onReac
   onToggleOpen: () => void;
   onReact: (emoji: string) => void;
 }) {
+  // Real glass only on one's own reaction and the open button: a row of
+  // glass chips is too much (muxp, 2026-12-05).
+  const glass = useNativeGlassPiece();
   return (
     <>
       {reactions.map(reaction => (
@@ -132,8 +136,9 @@ export function ReactionChips({ reactions, busyEmoji, open, onToggleOpen, onReac
           accessibilityLabel={`${EMOJI_NAMES[reaction.emoji] ?? reaction.emoji}, ${reaction.count}${reaction.mine ? t('components.feed.feedUi.reaccionaste') : ''}`}
           disabled={!!busyEmoji}
           onPress={() => onReact(reaction.emoji)}
-          style={({ pressed }) => [styles.chip, reaction.mine && styles.chipMine, pressed && AppPressed]}
+          style={({ pressed }) => [styles.chip, reaction.mine && styles.chipMine, reaction.mine && glass.clear, pressed && (glass.pressed ?? AppPressed)]}
         >
+          {reaction.mine && <GlassBackdrop radius={18} color={AppColors.accentTint} />}
           <ThemedText maxFontSizeMultiplier={1.2} style={styles.chipEmoji}>{reaction.emoji}</ThemedText>
           <ThemedText maxFontSizeMultiplier={1.2} style={[styles.chipCount, reaction.mine && styles.chipCountMine]}>{reaction.count.toLocaleString('es-CL')}</ThemedText>
         </Pressable>
@@ -143,8 +148,9 @@ export function ReactionChips({ reactions, busyEmoji, open, onToggleOpen, onReac
         accessibilityLabel={open ? t('components.feed.feedUi.cerrarLasReacciones') : t('components.feed.feedUi.agregarUnaReaccion')}
         accessibilityState={{ expanded: open }}
         onPress={onToggleOpen}
-        style={({ pressed }) => [styles.iconButton, open && styles.iconButtonOpen, pressed && AppPressed]}
+        style={({ pressed }) => [styles.iconButton, open && styles.iconButtonOpen, open && glass.clear, pressed && (glass.pressed ?? AppPressed)]}
       >
+        {open && <GlassBackdrop radius={AppTouch.minimum / 2} color={AppColors.surface} />}
         <CustomIcon name="smile-plus" size={23} color={AppColors.textSecondary} />
       </Pressable>
     </>
@@ -159,12 +165,16 @@ export function ReactionPicker({ emojis, reactions, busyEmoji, onReact }: {
   onReact: (emoji: string) => void;
 }) {
   const reduceMotion = useReducedMotion();
+  // Real glass under an opacity animation comes back blank: it just appears.
+  const glass = useNativeGlassPiece();
+  const fade = !reduceMotion && !glass.native;
   return (
       <Animated.View
-        entering={reduceMotion ? undefined : FadeIn.duration(120)}
-        exiting={reduceMotion ? undefined : FadeOut.duration(100)}
-        style={styles.picker}
+        entering={fade ? FadeIn.duration(120) : undefined}
+        exiting={fade ? FadeOut.duration(100) : undefined}
+        style={[styles.picker, glass.clear]}
       >
+        <GlassBackdrop radius={PICKER_RADIUS} color={AppColors.surface} />
         {emojis.map(emoji => {
           const mine = reactions.some(reaction => reaction.emoji === emoji && reaction.mine);
           return (
@@ -184,6 +194,9 @@ export function ReactionPicker({ emojis, reactions, busyEmoji, onReact }: {
       </Animated.View>
   );
 }
+
+// The picker is a pill around 40 pt items with 6 pt of padding.
+const PICKER_RADIUS = 26;
 
 // Long posts open folded, as in Substack's notes.
 const FOLD_CHARS = 360;
