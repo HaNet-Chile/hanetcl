@@ -1,0 +1,12 @@
+{
+  "bump": "patch",
+  "title": "",
+  "items": [
+    "Los feriados nacionales aparecen en el Calendar, con su nombre, y ese día no hay clases en el horario ni en los widgets.",
+    "El resumen de la mañana no llega los feriados.",
+    "Si una suspensión mueve una prueba, nunca la deja en un feriado."
+  ],
+  "highlights": [
+    "Los feriados nacionales ahora aparecen en el Calendar."
+  ]
+}

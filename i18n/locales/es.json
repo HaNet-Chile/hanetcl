@@ -447,6 +447,7 @@
     "estaSemana": "Esta semana",
     "esteAno": "Este año",
     "esteMes": "Este mes",
+    "feriadoReason": ", feriado: {{reason}}",
     "fulldateVerElMes": "{{fullDate}}. Ver el mes",
     "iniciaSesionParaVerEl": "Inicia sesión para ver el calendario de tu curso.",
     "intentarDeNuevo": "Intentar de nuevo",
@@ -1083,8 +1084,12 @@
         "administrar": "Administrar",
         "clasesSuspendidas": "Clases suspendidas",
         "delShortAlShort2": "Del {{short}} al {{short2}}",
+        "feriado": "Feriado",
+        "feriadoNacional": "Feriado nacional",
+        "irrenunciable": "Irrenunciable",
         "lasPruebasDeEstosDias": "Las pruebas de estos días pasan a la clase siguiente de su asignatura.",
         "lasPruebasDespuesDeLa": "Las pruebas después de la salida pasan a la clase siguiente de su asignatura.",
+        "noHayClases": "No hay clases.",
         "salidaALasEndsat": "Salida a las {{endsAt}}"
       },
       "monthYearViews": {

@@ -38,6 +38,7 @@ function changes(): DayChange[] {
   return [
     { id: 'c1', kind: 'suspended', from: dayKey(3), to: dayKey(4), endsAt: null, scope: 'school', courses: [], reason: 'Jornada de reflexión docente (ejemplo).', byName: 'Dirección', at: null },
     { id: 'c2', kind: 'early', from: dayKey(7), to: dayKey(7), endsAt: '12:30', scope: 'courses', courses: ['Segundo Medio K', 'Tercero Medio B'], reason: 'Consejo de profesores (ejemplo).', byName: 'Dirección', at: null },
+    { id: 'feriado-ejemplo', kind: 'holiday', from: dayKey(10), to: dayKey(10), endsAt: null, scope: 'school', courses: [], reason: 'Día del Trabajo', irrenunciable: true, byName: '', at: null },
   ];
 }
 
@@ -48,8 +49,8 @@ export function CalendarGroup() {
       <GroupTitle>Calendar</GroupTitle>
 
       <Section
-        title="Día sin clases o salida anticipada"
-        description="Una tarjeta rosada sólida arriba del día, con las fechas, a quiénes alcanza y qué pasa con las pruebas. Admin y HNT ven además “Administrar”."
+        title="Día sin clases, salida anticipada o feriado"
+        description="Una tarjeta rosada sólida arriba del día, con las fechas, a quiénes alcanza y qué pasa con las pruebas. Admin y HNT ven además “Administrar”. Los feriados nacionales (API de devsChile) van en gris, con su nombre."
         source="components/calendar/day-change-banner.tsx · DayChangeBanner"
       >
         {sample.map(change => <DayChangeBanner key={change.id} change={change} canManage={false} />)}

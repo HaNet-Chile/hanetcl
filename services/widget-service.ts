@@ -1,6 +1,6 @@
 import { requireOptionalNativeModule } from 'expo';
 import { Platform } from 'react-native';
-import { blocksOn, changeOn, classesOn, isBreak, minutesOf, scheduleDay } from './schedule-service';
+import { blocksOn, changeOn, classesOn, isBreak, isDayOff, minutesOf, scheduleDay } from './schedule-service';
 import type { DayChange, ScheduleBlock } from './schedule-service';
 import { calendarWidgetTimeline } from './calendar-widget';
 import type { WidgetEvent } from './calendar-widget';
@@ -97,7 +97,7 @@ function propsAt(blocks: ScheduleBlock[], at: Date): HomeWidgetProps {
   // A suspended day says so until the time its classes would have ended.
   const change = changeOn(lastChanges, at);
   const usual = blocksOn(blocks, scheduleDay(at));
-  if (change?.kind === 'suspended' && usual.length && minute < minutesOf(usual[usual.length - 1].end)) {
+  if (isDayOff(change) && change && usual.length && minute < minutesOf(usual[usual.length - 1].end)) {
     return { label: t('common.hoy2'), subject: t('services.widgetService.sinClases'), detail: change.reason || 'Clases suspendidas', exam };
   }
   const current = today.find(block => minutesOf(block.start) <= minute && minute < minutesOf(block.end));

@@ -24,12 +24,14 @@ export type ScheduleBlock = {
 };
 
 /**
- * A suspension of classes or an early dismissal (functions/day-changes.js),
- * on top of the weekly timetable for some dates. Dates are Chile's, "YYYY-MM-DD".
+ * A suspension of classes, an early dismissal or a national holiday
+ * (functions/day-changes.js, functions/holidays.js), on top of the weekly
+ * timetable for some dates. Dates are Chile's, "YYYY-MM-DD". A holiday's
+ * `reason` is its name ("Glorias Navales").
  */
 export type DayChange = {
   id: string;
-  kind: 'suspended' | 'early';
+  kind: 'suspended' | 'early' | 'holiday';
   from: string;
   to: string;
   /** "12:30", for an early dismissal. */
@@ -37,6 +39,8 @@ export type DayChange = {
   scope: 'school' | 'courses';
   courses: string[];
   reason: string;
+  /** Holidays: one of the five by law (Ley 19.973). */
+  irrenunciable?: boolean;
   byName: string;
   at: number | null;
 };
@@ -113,11 +117,17 @@ export function dateKey(date: Date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
-/** The change a date has: a suspension before an early dismissal, the earliest dismissal first. */
+/** A day with no classes at all: a suspension or a holiday. */
+export function isDayOff(change: DayChange | null | undefined) {
+  return change?.kind === 'suspended' || change?.kind === 'holiday';
+}
+
+/** The change a date has: a holiday, then a suspension, then the earliest early dismissal. */
 export function changeOn(changes: DayChange[] | null | undefined, date: Date) {
   const key = dateKey(date);
   const found = (changes ?? []).filter(change => change.from <= key && key <= change.to);
-  return found.find(change => change.kind === 'suspended')
+  return found.find(change => change.kind === 'holiday')
+    ?? found.find(change => change.kind === 'suspended')
     ?? found.filter(change => change.kind === 'early' && change.endsAt).sort((a, b) => minutesOf(a.endsAt!) - minutesOf(b.endsAt!))[0]
     ?? null;
 }
@@ -125,7 +135,7 @@ export function changeOn(changes: DayChange[] | null | undefined, date: Date) {
 /** What happens to a block on a day with that change: it stays, ends earlier, or is lost. */
 export function blockFate(block: ScheduleBlock, change: DayChange | null): 'normal' | 'cut' | 'lost' {
   if (!change) return 'normal';
-  if (change.kind === 'suspended' || !change.endsAt) return 'lost';
+  if (isDayOff(change) || !change.endsAt) return 'lost';
   const cut = minutesOf(change.endsAt);
   if (minutesOf(block.start) >= cut) return 'lost';
   return minutesOf(block.end) > cut ? 'cut' : 'normal';
