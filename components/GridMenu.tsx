@@ -23,6 +23,7 @@ import type { AnniversaryState } from '@/services/anniversary-service';
 import { t, weekdaysShort } from '@/i18n';
 import { Stripes } from '@/components/ui/stripes';
 import { useGradesBadge } from '@/components/grades/grades-tile';
+import { GlassBackdrop, useNativeGlassPiece } from '@/components/ui/liquid-glass';
 
 type SideBadge = { main: string; sub: string; label: string; onPress: () => void };
 
@@ -77,6 +78,7 @@ function TodayDate() {
 function GridItem({ title, IconComponent, height, badgeText, badgeStripes, layout = 'default', sideBadge, sideDate, topStrip, href, iconSize }: GridItemProps) {
   const isSideBadge = layout === 'side-badge';
   const router = useRouter();
+  const nativeGlass = useNativeGlassPiece();
 
   return (
     <Pressable
@@ -85,11 +87,12 @@ function GridItem({ title, IconComponent, height, badgeText, badgeStripes, layou
       accessibilityHint={href ? t('components.gridMenu.abrirTitle', { title }) : t('common.proximamente')}
       accessibilityState={{ disabled: !href }}
       disabled={!href}
-      style={({ pressed }) => [styles.gridItem, { minHeight: height }, pressed && styles.gridItemPressed, !href && styles.gridItemUnavailable]}
+      style={({ pressed }) => [styles.gridItem, { minHeight: height }, nativeGlass.clear, pressed && (nativeGlass.pressed ?? styles.gridItemPressed), !href && styles.gridItemUnavailable]}
       onPress={() => {
         if (href) router.push(href);
       }}
     >
+      <GlassBackdrop radius={24} color={AppColors.tile} />
       {isSideBadge ? (
         <View style={styles.gridItemInnerSide}>
           <View style={styles.sideContent}>
