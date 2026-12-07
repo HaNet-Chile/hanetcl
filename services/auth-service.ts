@@ -1,4 +1,5 @@
 import { expectSignOut } from '@/services/session-end';
+import { clearFeedSeen } from './feed-seen';
 import {
   onAuthStateChanged,
   User,
@@ -367,6 +368,7 @@ export function useSession() {
       expectSignOut();
       await firebaseSignOut(auth);
       await clearCache();
+      clearFeedSeen();
     },
   };
 }

@@ -512,7 +512,7 @@ export default function CalendarScreen() {
       <Pressable
         key={index}
         accessibilityRole="button"
-        accessibilityLabel={`${day.dayName} ${day.date}${isToday ? t('common.hoy') : ''}${hasEvents ? t('calendar.conEventos') : ''}${dayChange ? (dayChange.kind === 'suspended' ? t('calendar.sinClases') : t('calendar.salidaALasEndsat', { endsAt: dayChange.endsAt })) : ''}`}
+        accessibilityLabel={`${day.dayName} ${day.date}${isToday ? t('common.hoy') : ''}${hasEvents ? t('calendar.conEventos') : ''}${dayChange ? (dayChange.kind === 'holiday' ? t('calendar.feriadoReason', { reason: dayChange.reason }) : dayChange.kind === 'suspended' ? t('calendar.sinClases') : t('calendar.salidaALasEndsat', { endsAt: dayChange.endsAt })) : ''}`}
         accessibilityState={{ selected: isSelected }}
         style={({ pressed }) => [styles.dayChip, overGlass && styles.dayChipClear, isToday && styles.dayChipToday, isSelected && styles.dayChipSelected, pressed && styles.pressed]}
         onLayout={event => recordChipFrame(index, { x: event.nativeEvent.layout.x, width: event.nativeEvent.layout.width })}
@@ -520,7 +520,7 @@ export default function CalendarScreen() {
       >
         <ThemedText style={[styles.dayName, isSelected && styles.dayNameSelected]}>{day.dayName}</ThemedText>
         <ThemedText style={[styles.dayNumber, isSelected && styles.dayNumberSelected]}>{day.date}</ThemedText>
-        <View style={[styles.eventDot, dayChange ? styles.changeDot : !hasEvents && styles.eventDotNone]} />
+        <View style={[styles.eventDot, dayChange ? [styles.changeDot, dayChange.kind === 'holiday' && (isSelected ? styles.holidayDotSelected : styles.holidayDot)] : !hasEvents && styles.eventDotNone]} />
       </Pressable>
     );
   };
@@ -1376,6 +1376,13 @@ const styles = StyleSheet.create({
   changeDot: {
     width: 6,
     height: 6,
+  },
+  // A holiday is grey: the pink dot is for what the school changed.
+  holidayDot: {
+    backgroundColor: AppColors.textSecondary,
+  },
+  holidayDotSelected: {
+    backgroundColor: AppColors.controlOnActive,
   },
   blockEventText: {
     flex: 1,

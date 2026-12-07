@@ -1,6 +1,38 @@
 {
   "releases": [
     {
+      "version": "0.21.1-beta",
+      "date": "2026-12-07",
+      "title": "",
+      "items": [
+        "Los feriados nacionales aparecen en el Calendar, con su nombre, y ese día no hay clases en el horario ni en los widgets.",
+        "El resumen de la mañana no llega los feriados.",
+        "Si una suspensión mueve una prueba, nunca la deja en un feriado."
+      ],
+      "highlights": [
+        "Los feriados nacionales ahora aparecen en el Calendar."
+      ]
+    },
+    {
+      "version": "0.21.0-beta",
+      "date": "2026-12-07",
+      "title": "Un Feed con más personalidad",
+      "items": [
+        "HaNet web se actualiza apenas sale una versión nueva.",
+        "Cuando no tienes nada próximo, el botón de Calendar del Inicio muestra la fecha de hoy en grande.",
+        "El Feed tiene un diseño nuevo: cada publicación lleva la marca de su Espacio al lado y el texto se lee más fácil.",
+        "Los Espacios aparecen arriba como historias. Un anillo rosado te avisa cuál publicó algo nuevo desde tu última visita.",
+        "Al bajar por el Feed, los Espacios se quedan arriba en una cápsula para cambiar de uno a otro rápido.",
+        "Quien publica en un Espacio puede cambiar su imagen: mantén presionado su círculo.",
+        "Las fotos se muestran en mosaico. Toca dos veces una foto para reaccionar.",
+        "Las reacciones se abren como una burbuja y se animan al tocarlas."
+      ],
+      "highlights": [
+        "El Feed se renovó: Espacios como historias que te siguen al bajar.",
+        "Toca dos veces una foto del Feed para reaccionar."
+      ]
+    },
+    {
       "version": "0.20.4-beta",
       "date": "2026-12-04",
       "title": "",

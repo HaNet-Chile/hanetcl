@@ -3,7 +3,7 @@ import { CustomIcon } from '@/components/ui/custom-icon';
 import { AppColors, AppRadii, AppSpacing } from '@/constants/design-tokens';
 import { useSession } from '@/services/auth-service';
 import { peekCached, useCached } from '@/services/cache';
-import { changeOn, isBreak, minutesOf, myWeek, nowAndNext } from '@/services/schedule-service';
+import { changeOn, isBreak, isDayOff, minutesOf, myWeek, nowAndNext } from '@/services/schedule-service';
 import type { CourseSchedule } from '@/services/schedule-service';
 import { CALENDAR_VIEWS, calendarBar, useCalendarBar, viewLabel } from '@/components/calendar/calendar-bar-store';
 import type { CalendarView } from '@/components/calendar/calendar-bar-store';
@@ -85,7 +85,7 @@ export function CalendarViewMenu({ canCreate }: { canCreate: boolean }) {
   const minute = now.getHours() * 60 + now.getMinutes();
   const elapsed = live ? (minute - minutesOf(live.start)) / Math.max(1, minutesOf(live.end) - minutesOf(live.start)) : 0;
 
-  const today = change?.kind === 'suspended'
+  const today = change && isDayOff(change)
     ? { label: t('common.hoy2'), title: t('services.widgetService.sinClases'), meta: change.reason || 'Clases suspendidas' }
     : live
     ? { label: t('common.ahora'), title: live.subject, meta: t('common.hastaLasEndValue', { end: live.end, value: live.room ? ` · ${live.room}` : '' }) }

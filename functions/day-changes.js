@@ -5,6 +5,7 @@ const { sendPush } = require("./classhall-notify");
 const { recordInbox } = require("./inbox");
 const { subjectKey } = require("./subjects");
 const { courseCalendar } = require("./course-calendar");
+const { holidayChanges } = require("./holidays");
 
 // Days the school changes: a suspension of classes (no classes that day, or
 // those days) or an early dismissal (classes end at a time). They sit on top
@@ -25,6 +26,9 @@ const { courseCalendar } = require("./course-calendar");
 //       moves [{ key, hallId?, evaluationId?, courseId?, eventId?, courses?,
 //       title, subject, authorUid, from, to (ms) }], unmoved [{ title, subject, at }] }]
 // Changes that ended long ago are dropped when the document is written.
+//
+// Chile's national holidays (holidays.js) come as changes too, with kind
+// "holiday", for every course: they are not stored here and nobody takes them back.
 
 const COLLECTION = "dayChanges";
 const ORGANIZER_ROLES = ["Admin", "HNT"];
@@ -139,10 +143,16 @@ function appliesTo(change, courseId) {
   return change.scope === "school" || (Array.isArray(change.courses) && change.courses.includes(courseId));
 }
 
-/** The change a course has on a date: a suspension before an early dismissal, the earliest dismissal first. */
+/** A day with no classes at all: a suspension or a holiday. */
+function isDayOff(change) {
+  return change?.kind === "suspended" || change?.kind === "holiday";
+}
+
+/** The change a course has on a date: a holiday, then a suspension, then the earliest early dismissal. */
 function changeOn(changes, courseId, date) {
   const found = (changes || []).filter(change => change.from <= date && date <= change.to && appliesTo(change, courseId));
-  return found.find(change => change.kind === "suspended")
+  return found.find(change => change.kind === "holiday")
+    || found.find(change => change.kind === "suspended")
     || found.filter(change => change.kind === "early").sort((a, b) => minutesOf(a.endsAt) - minutesOf(b.endsAt))[0]
     || null;
 }
@@ -151,7 +161,7 @@ function changeOn(changes, courseId, date) {
 function isLost(changes, courseId, date, minutes) {
   const change = changeOn(changes, courseId, date);
   if (!change) return false;
-  return change.kind === "suspended" || minutes >= minutesOf(change.endsAt);
+  return isDayOff(change) || minutes >= minutesOf(change.endsAt);
 }
 
 function isEvaluation(data) {
@@ -169,6 +179,7 @@ function changeOut(change) {
     scope: change.scope,
     courses: change.scope === "courses" ? change.courses : [],
     reason: change.reason || "",
+    ...(change.kind === "holiday" ? { irrenunciable: !!change.irrenunciable } : {}),
     byName: change.byName || "",
     at: change.at || null,
   };
@@ -517,7 +528,8 @@ function build(getAdminApp) {
     if (existing.length >= MAX_CHANGES) throw new HttpsError("resource-exhausted", "Hay demasiados cambios guardados.");
     const allCourses = await institutionCourses(getAdminApp, institutionId);
     const courses = change.scope === "school" ? allCourses : change.courses;
-    const changes = [...existing, change];
+    // The next class of a subject is never on a holiday.
+    const changes = [...existing, change, ...await holidayChanges(getAdminApp, change.from)];
     const { moves, unmoved } = await planMoves(getAdminApp, { institutionId, change, changes, courses });
     const plan = {
       moves: moves.map(move => ({ title: move.title, subject: move.subject, from: move.from, to: move.to })),
