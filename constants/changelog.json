@@ -1,6 +1,18 @@
 {
   "releases": [
     {
+      "version": "0.21.2-beta",
+      "date": "2026-12-07",
+      "title": "",
+      "items": [
+        "En iPhone con iOS 26, los tiles del Inicio, los botones principales, los botones del perfil y los íconos de Herramientas usan el vidrio de iOS, con sus mismos colores.",
+        "Si prefieres todo sólido, apágalo en Configuraciones → Apariencia → Vidrio de iOS."
+      ],
+      "highlights": [
+        "En iPhone, tiles y botones con el vidrio de iOS y sus mismos colores. Se apaga en Configuraciones → Apariencia."
+      ]
+    },
+    {
       "version": "0.21.1-beta",
       "date": "2026-12-07",
       "title": "",
