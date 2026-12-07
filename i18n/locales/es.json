@@ -1278,6 +1278,7 @@
         "publicarOBuscar": "Publicar o buscar"
       },
       "feedScreen": {
+        "cambiarImagenDelEspacio": "Cambiar imagen del Espacio",
         "comoTexto": "Como texto",
         "compartirPublicacion": "Compartir publicación",
         "crearPublicacion": "Crear publicación",
@@ -1286,8 +1287,10 @@
         "desapareceDelFeedParaTodos": "Desaparece del feed para todos, con sus reacciones e imágenes.",
         "eliminarEstaPublicacion": "¿Eliminar esta publicación?",
         "graciasEnviamosTuReporte": "Gracias. Enviamos tu reporte.",
+        "imagenDeName": "Imagen de {{name}}",
         "loRevisaLaAdministracionDe": "Lo revisa la administración de tu institución o el equipo HaNet. Nadie más sabe que la reportaste.",
         "nameTodaviaNoHaPublicado": "{{name}} todavía no ha publicado nada",
+        "noPudimosCambiarLaImagen": "No pudimos cambiar la imagen del Espacio.",
         "noPudimosCambiarLaPublicacion": "No pudimos cambiar la publicación fijada.",
         "noPudimosCargarElFeed": "No pudimos cargar el feed. Desliza hacia abajo para reintentar.",
         "noPudimosEliminarLaPublicacion": "No pudimos eliminar la publicación.",
@@ -1297,7 +1300,9 @@
         "porQueLaReportas": "¿Por qué la reportas?",
         "pruebaConOtraPalabraO": "Prueba con otra palabra o un tag.",
         "quitarDeArriba": "Quitar de arriba",
+        "quitarImagen": "Quitar imagen",
         "reportar": "Reportar",
+        "seVeEnElFeed": "Se ve en el Feed, en cada publicación de este Espacio y en las historias que se comparten. Usa una imagen cuadrada.",
         "tocaAvisosEnLaBarra": "Toca Avisos en la barra para publicar el primero. Lleva el tag #{{tag}} y también sale en el Feed.",
         "tocaFeedEnLaBarra": "Toca Feed en la barra para publicar la primera.",
         "todaviaNoHayPublicaciones": "Todavía no hay publicaciones"
@@ -1315,6 +1320,9 @@
         "nameMostrandoSoloEsteEspacio": "{{name}}, mostrando solo este Espacio",
         "quitarTuReaccion": ", quitar tu reacción",
         "reaccionaste": ", reaccionaste",
+        "tienePublicacionesNuevas": ", tiene publicaciones nuevas",
+        "tocaDosVecesParaReaccionar": "Toca dos veces para reaccionar con {{favorite}}",
+        "todoElFeed": "Todo el Feed",
         "verSoloName": "Ver solo {{name}}",
         "vuelveAMostrarTodoEl": "Vuelve a mostrar todo el feed"
       }

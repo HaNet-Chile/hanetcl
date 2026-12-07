@@ -4,7 +4,7 @@ import { WIDE_PAGE, useWide } from '@/components/ui/wide-page';
 import { useContentWidth } from '@/hooks/use-desktop-layout';
 import { eventBar, useEventBar } from '@/components/events/event-bar-store';
 import { markdownToPlain } from '@/components/feed/feed-markdown';
-import { FeedPostView, SpaceTile } from '@/components/feed/feed-ui';
+import { CompactSpaces, FeedPostView, SpaceStories } from '@/components/feed/feed-ui';
 import { StoryShareSheet, storyShareAvailable } from '@/components/share/story-share';
 import type { StoryItem } from '@/components/share/story-share';
 import { ThemedText } from '@/components/themed-text';
@@ -12,14 +12,16 @@ import { CustomIcon } from '@/components/ui/custom-icon';
 import { HanetButton } from '@/components/ui/hanet-button';
 import { HanetDialog } from '@/components/ui/hanet-dialog';
 import { AppColors, AppSpacing } from '@/constants/design-tokens';
+import { getFeedSeenAt, setFeedSeenAt } from '@/services/feed-seen';
 import { describeAuthError, useSession } from '@/services/auth-service';
-import { REPORT_REASONS, canShareAsStory, deleteFeedPost, listFeed, reportFeedPost, setFeedPostPinned, spaceGroup, toggleFeedReaction, voteFeedPoll } from '@/services/feed-service';
-import type { Feed, FeedPost } from '@/services/feed-service';
+import { REPORT_REASONS, pickSpaceImage, setFeedSpaceImage, uploadFeedImage, canShareAsStory, deleteFeedPost, listFeed, reportFeedPost, setFeedPostPinned, spaceGroup, toggleFeedReaction, voteFeedPoll } from '@/services/feed-service';
+import type { Feed, FeedPost, FeedSpace } from '@/services/feed-service';
+import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCached } from '@/services/cache';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Platform, RefreshControl, ScrollView, Share, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, FlatList, Platform, RefreshControl, Share, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FrostedScreen, withTopInset } from '@/components/ui/frosted-screen';
 import { t } from '@/i18n';
@@ -34,6 +36,7 @@ type Dialog =
   | { kind: 'delete'; post: FeedPost }
   | { kind: 'report'; post: FeedPost }
   | { kind: 'share'; post: FeedPost }
+  | { kind: 'space'; space: FeedSpace }
   | null;
 
 /**
@@ -65,10 +68,51 @@ export function FeedScreen({ tag, title }: { tag?: string; title?: string }) {
   const [voting, setVoting] = useState<string | null>(null);
   const [story, setStory] = useState<StoryItem | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  // The newest post of the last visit: what came after it is new. Read once
+  // per visit, so the marks stay while this visit lasts.
+  const [seenAt, setSeenAt] = useState<number | null | undefined>(undefined);
+  // Past the row of Espacios, they stay on top shrunk into a capsule.
+  const [compact, setCompact] = useState(false);
+  const storiesEnd = useRef(0);
+  const compactShown = useRef(false);
+  const onScrollY = useCallback((y: number) => {
+    const show = storiesEnd.current > 0 && y > storiesEnd.current;
+    if (show === compactShown.current) return;
+    compactShown.current = show;
+    setCompact(show);
+  }, []);
+  const onScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    (tabBarScrollProps as { onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void }).onScroll?.(event);
+    onScrollY(event.nativeEvent.contentOffset.y);
+  }, [onScrollY]);
+  // A phone's browser scrolls the page itself instead of the list.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const listen = () => onScrollY(window.scrollY);
+    window.addEventListener('scroll', listen, { passive: true });
+    return () => window.removeEventListener('scroll', listen);
+  }, [onScrollY]);
+
+  // Switching from the capsule keeps it on top: the new feed starts just under the row.
+  const switchFromCompact = (group: string | null) => {
+    setFilter(group);
+    const offset = storiesEnd.current + 1;
+    requestAnimationFrame(() => {
+      list.current?.scrollToOffset({ offset, animated: false });
+      if (Platform.OS === 'web' && typeof window !== 'undefined' && window.scrollY > offset) window.scrollTo({ top: offset });
+    });
+  };
 
   const load = useCallback(async () => {
     try {
-      setFeed(await listFeed(tag));
+      const next = await listFeed(tag);
+      setFeed(next);
+      if (!tag) {
+        const before = await getFeedSeenAt();
+        setSeenAt(current => (current === undefined ? before : current));
+        const newest = Math.max(0, ...next.posts.map(post => post.createdAt ?? 0));
+        if (newest > (before ?? 0)) setFeedSeenAt(newest);
+      }
       setNow(Date.now());
       setError(null);
     } catch (loadError) {
@@ -76,16 +120,23 @@ export function FeedScreen({ tag, title }: { tag?: string; title?: string }) {
     }
   }, [tag]);
 
-  // Reloads on coming back from the form.
+  // Reloads on coming back from the form; the next visit marks what is new again.
   useFocusEffect(useCallback(() => {
     if (user) void load();
+    return () => setSeenAt(undefined);
   }, [load, user]));
+
+  // On the first visit nothing is marked: everything would be "new".
+  const isFresh = useCallback((post: FeedPost) => seenAt != null && (post.createdAt ?? 0) > seenAt, [seenAt]);
+  const freshGroups = useMemo(() => new Set((feed?.posts ?? []).filter(isFresh).map(post => spaceGroup(post.space.key))), [feed, isFresh]);
 
   const onRefresh = async () => {
     setRefreshing(true);
     await load();
     setRefreshing(false);
   };
+
+  const editable = useMemo(() => new Set((feed?.publishAs ?? []).map(space => space.key)), [feed]);
 
   const term = query.trim().toLocaleLowerCase('es');
   const visible = useMemo(() => (feed?.posts ?? []).filter(post => {
@@ -196,6 +247,8 @@ export function FeedScreen({ tag, title }: { tag?: string; title?: string }) {
     }
   };
 
+  const selectedSpace = filter ? feed?.spaces.find(space => spaceGroup(space.key) === filter) : null;
+
   const header = (
     <View style={styles.header}>
       <View style={styles.topBar}>
@@ -208,32 +261,15 @@ export function FeedScreen({ tag, title }: { tag?: string; title?: string }) {
       </View>
 
       {!!feed && !tag && feed.spaces.length > 0 && (
-        <>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.spaces}>
-            {feed.spaces.map(space => {
-              const group = spaceGroup(space.key);
-              return (
-                <SpaceTile
-                  key={space.key}
-                  space={space}
-                  selected={filter === group}
-                  onPress={() => {
-                    if (Platform.OS === 'ios') void Haptics.selectionAsync();
-                    setFilter(current => (current === group ? null : group));
-                  }}
-                />
-              );
-            })}
-          </ScrollView>
-          <View style={styles.rule} />
-        </>
+        <View onLayout={event => { const { y, height } = event.nativeEvent.layout; storiesEnd.current = Math.max(0, y + height - 40); }}>
+          <SpaceStories spaces={feed.spaces} selected={filter} fresh={freshGroups} onSelect={setFilter} editable={editable} onEdit={space => setDialog({ kind: 'space', space })} />
+        </View>
       )}
       {!!error && <ThemedText accessibilityLiveRegion="polite" style={styles.error}>{error}</ThemedText>}
       {!!notice && <ThemedText accessibilityLiveRegion="polite" style={styles.notice}>{notice}</ThemedText>}
     </View>
   );
 
-  const selectedSpace = filter ? feed?.spaces.find(space => spaceGroup(space.key) === filter) : null;
   const empty = !feed ? (
     !error ? <ActivityIndicator style={styles.loader} color={AppColors.textSecondary} /> : null
   ) : (
@@ -256,11 +292,28 @@ export function FeedScreen({ tag, title }: { tag?: string; title?: string }) {
     </View>
   );
 
-  const current = dialog?.post;
+  const current = dialog && 'post' in dialog ? dialog.post : undefined;
+  const editingSpace = dialog?.kind === 'space' ? dialog.space : null;
+  // The Espacio of a post, among those this person publishes in.
+  const ownSpace = current ? feed?.publishAs.find(space => space.key === current.space.key) : undefined;
+
+  // A new picture for an Espacio: crop it square, upload it and let the backend keep it.
+  const changeSpaceImage = (space: FeedSpace, remove: boolean) => void run(async () => {
+    const group = spaceGroup(space.key) as 'school' | 'cee' | 'course' | 'hanet';
+    if (remove) {
+      await setFeedSpaceImage(group, null);
+      return;
+    }
+    const picked = await pickSpaceImage();
+    if (!picked) return;
+    await setFeedSpaceImage(group, await uploadFeedImage(picked));
+  }, t('components.feed.feedScreen.noPudimosCambiarLaImagen'));
 
   return (
     <FrostedScreen style={styles.container}>
-      <FlatList {...tabBarScrollProps}
+      <FlatList
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         ref={list}
         data={visible}
         keyExtractor={item => item.id}
@@ -270,6 +323,7 @@ export function FeedScreen({ tag, title }: { tag?: string; title?: string }) {
             emojis={feed?.emojis ?? []}
             width={contentWidth}
             now={now}
+            fresh={isFresh(item)}
             busyEmoji={busy?.id === item.id ? busy.emoji : null}
             votingPoll={voting === item.id}
             onReact={emoji => void react(item, emoji)}
@@ -292,6 +346,10 @@ export function FeedScreen({ tag, title }: { tag?: string; title?: string }) {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={AppColors.accent} progressViewOffset={insets.top} />}
       />
 
+      {compact && !tag && !!feed && feed.spaces.length > 0 && (
+        <CompactSpaces spaces={feed.spaces} selected={filter} fresh={freshGroups} top={insets.top + 6} onSelect={switchFromCompact} />
+      )}
+
       <HanetDialog
         visible={dialog?.kind === 'more'}
         onRequestClose={() => !working && setDialog(null)}
@@ -313,8 +371,32 @@ export function FeedScreen({ tag, title }: { tag?: string; title?: string }) {
           {current?.canEdit && (
             <HanetButton label={t('common.eliminar')} variant="surface" disabled={working} onPress={() => setDialog({ kind: 'delete', post: current })} />
           )}
+          {!!ownSpace && (
+            <HanetButton label={t('components.feed.feedScreen.cambiarImagenDelEspacio')} variant="surface" disabled={working} onPress={() => setDialog({ kind: 'space', space: ownSpace })} />
+          )}
           {current && !current.canEdit && (
             <HanetButton label={t('components.feed.feedScreen.reportar')} variant="surface" disabled={working} onPress={() => setDialog({ kind: 'report', post: current })} />
+          )}
+          <HanetButton label={t('common.cancelar')} variant="surface" disabled={working} onPress={() => setDialog(null)} />
+        </View>
+      </HanetDialog>
+
+      <HanetDialog
+        visible={dialog?.kind === 'space'}
+        onRequestClose={() => !working && setDialog(null)}
+        dismissOnBackdrop={!working}
+        title={editingSpace ? t('components.feed.feedScreen.imagenDeName', { name: editingSpace.name }) : undefined}
+        body={t('components.feed.feedScreen.seVeEnElFeed')}
+      >
+        <View style={styles.dialogButtons}>
+          <HanetButton
+            label={working ? t('common.subiendo') : t('eventForm.elegirImagen')}
+            variant="primary"
+            disabled={working}
+            onPress={() => editingSpace && changeSpaceImage(editingSpace, false)}
+          />
+          {!!editingSpace?.imageUrl && (
+            <HanetButton label={t('components.feed.feedScreen.quitarImagen')} variant="surface" disabled={working} onPress={() => changeSpaceImage(editingSpace, true)} />
           )}
           <HanetButton label={t('common.cancelar')} variant="surface" disabled={working} onPress={() => setDialog(null)} />
         </View>
@@ -394,6 +476,9 @@ const styles = StyleSheet.create({
   },
   header: {
     gap: AppSpacing.md,
+    paddingBottom: AppSpacing.xs,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: AppColors.separator,
   },
   topBar: {
     flexDirection: 'row',
@@ -406,16 +491,15 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   titleWide: {
-    fontFamily: 'DMSans_700Bold',
     fontSize: 40,
     lineHeight: 46,
     letterSpacing: -1.6,
   },
   title: {
-    fontFamily: 'DMSans_500Medium',
-    fontSize: 20,
-    lineHeight: 26,
-    letterSpacing: -0.8,
+    fontFamily: 'DMSans_700Bold',
+    fontSize: 28,
+    lineHeight: 34,
+    letterSpacing: -1.1,
     color: AppColors.textPrimary,
   },
   subtitle: {
@@ -428,11 +512,6 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: AppSpacing.md,
     paddingBottom: AppSpacing.sm,
-  },
-  rule: {
-    height: 1,
-    marginHorizontal: AppSpacing.lg,
-    backgroundColor: AppColors.overlay,
   },
   loader: {
     marginTop: AppSpacing.xxl,
