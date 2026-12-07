@@ -34,6 +34,14 @@ const { recordInbox } = require("./inbox");
 //   feedReports/{postId_uid}             a report for the panel's moderation
 // Who wrote a post is kept for moderation only; the app shows the Espacio.
 //
+// Each Espacio can have its own picture instead of its initials (muxp
+// 2026-12-05), set by whoever publishes there (setFeedSpaceImage):
+//   institutions/{id}.feed.spaces.{school|cee}.image   { path, token }
+//   institutions/{id}.feed.courseImages.{courseId}     { path, token }
+//   hn-enrollmentdata config/feed.hanetImage           { path, token } (HNT)
+// Files in institutions/{id}/feed-spaces/ (deleted with the institution)
+// and feed-hanet/, read through their download token.
+//
 // The Aniversario's avisos are posts tagged #Aniversario: listFeed({ tag })
 // lists only those, and a new one of the school or the CEE can go out as a
 // push to the alianzas' students (saveFeedPost({ notify: true })).
@@ -213,14 +221,42 @@ function tagsOf(institution) {
   return alliancesOn(institution) && !tags.includes(ANNIVERSARY_TAG) ? [...tags, ANNIVERSARY_TAG] : tags;
 }
 
-/** How an Espacio shows in the app. The panel can rename the school's and the CEE's. */
-function spaceOut(space, institution, courseId) {
+/** The Espacio's own picture, or null to show its initials. */
+function spaceImage(space, institution, courseId, hanetImage) {
+  const image = space === "hanet"
+    ? hanetImage
+    : space === "course"
+      ? institution?.feed?.courseImages?.[courseId]
+      : institution?.feed?.spaces?.[space]?.image;
+  return image?.path && image?.token ? storageUrl(image.path, image.token) : null;
+}
+
+/**
+ * How an Espacio shows in the app. The panel can rename the school's and the
+ * CEE's. `hanetImage` is HaNet's picture (config/feed), the same everywhere.
+ */
+function spaceOut(space, institution, courseId, hanetImage = null) {
   const short = institution?.name || "";
   const named = institution?.feed?.spaces?.[space]?.name;
-  if (space === "school") return { key: "school", name: text(named, 40) || `Comunidad ${short}`, initials: short.split(/\s+/)[0]?.slice(0, 4) || "LIC", official: true, kind: "Oficial" };
-  if (space === "cee") return { key: "cee", name: text(named, 40) || `CEE ${short}`, initials: "CEE", official: false, kind: "Centro de estudiantes" };
-  if (space === "course") return { key: `course:${courseId}`, name: `Directiva ${courseShort(courseId)}`, initials: courseShort(courseId).slice(0, 4), official: false, kind: "Directiva de curso" };
-  return { key: "hanet", name: "HaNet", initials: "HN", official: true, kind: "Equipo HaNet" };
+  const imageUrl = spaceImage(space, institution, courseId, hanetImage);
+  if (space === "school") return { key: "school", name: text(named, 40) || `Comunidad ${short}`, initials: short.split(/\s+/)[0]?.slice(0, 4) || "LIC", official: true, kind: "Oficial", imageUrl };
+  if (space === "cee") return { key: "cee", name: text(named, 40) || `CEE ${short}`, initials: "CEE", official: false, kind: "Centro de estudiantes", imageUrl };
+  if (space === "course") return { key: `course:${courseId}`, name: `Directiva ${courseShort(courseId)}`, initials: courseShort(courseId).slice(0, 4), official: false, kind: "Directiva de curso", imageUrl };
+  return { key: "hanet", name: "HaNet", initials: "HN", official: true, kind: "Equipo HaNet", imageUrl };
+}
+
+// HaNet's picture changes rarely: each instance keeps it a minute.
+let hanetImageCache = { at: 0, image: null };
+async function readHanetImage(getAdminApp) {
+  if (Date.now() - hanetImageCache.at < 60 * 1000) return hanetImageCache.image;
+  try {
+    const image = (await identityDb(getAdminApp).collection("config").doc("feed").get()).data()?.hanetImage || null;
+    hanetImageCache = { at: Date.now(), image };
+    return image;
+  } catch (error) {
+    console.error("readHanetImage", error.message);
+    return hanetImageCache.image;
+  }
 }
 
 /** The Espacios this person may publish in. */
@@ -270,7 +306,7 @@ function postOut(doc, institution, mine, profile, extra = {}) {
   const manager = canManage(profile, data);
   return {
     id: doc.id,
-    space: spaceOut(data.space, institution, data.courseId),
+    space: spaceOut(data.space, institution, data.courseId, extra.hanetImage),
     body: data.body || "",
     images: (data.images || []).map(image => storageUrl(image.path, image.token)),
     tags: data.tags || [],
@@ -286,8 +322,9 @@ function postOut(doc, institution, mine, profile, extra = {}) {
   };
 }
 
-// Moves an image the app uploaded to its staging folder next to the post.
-async function moveStagedImage(getAdminApp, uid, uploadPath, id) {
+// Moves an image the app uploaded to its staging folder next to the post
+// (or into `folder`, for an Espacio's picture).
+async function moveStagedImage(getAdminApp, uid, uploadPath, id, folder = `feed/${id}`) {
   if (typeof uploadPath !== "string" || !uploadPath.startsWith(`feed-uploads/${uid}/`) || uploadPath.includes("..")) {
     throw new HttpsError("invalid-argument", "No encontramos la imagen subida.");
   }
@@ -300,7 +337,7 @@ async function moveStagedImage(getAdminApp, uid, uploadPath, id) {
     await upload.delete({ ignoreNotFound: true });
     throw new HttpsError("invalid-argument", "Las imágenes tienen que ser JPG, PNG o WebP de hasta 5 MB.");
   }
-  const path = `feed/${id}/${randomUUID()}`;
+  const path = `${folder}/${randomUUID()}`;
   const token = randomUUID();
   await upload.move(path);
   await bucket.file(path).setMetadata({ contentType: metadata.contentType, metadata: { firebaseStorageDownloadTokens: token } });
@@ -368,26 +405,28 @@ function build(getAdminApp) {
     const db = calendarDb(getAdminApp);
     const polls = ordered.filter(doc => doc.data().poll);
     const eventIds = [...new Set(ordered.map(doc => doc.data().eventId).filter(Boolean))];
-    const [institution, mine, votes, events] = await Promise.all([
+    const [institution, mine, votes, events, hanetImage] = await Promise.all([
       requireModule(getAdminApp, profile),
       ordered.length ? db.getAll(...ordered.map(doc => doc.ref.collection("reactions").doc(profile.uid))) : [],
       polls.length ? db.getAll(...polls.map(doc => doc.ref.collection("voters").doc(profile.uid))) : [],
       eventIds.length ? db.getAll(...eventIds.map(id => db.collection(EVENTS).doc(id))) : [],
+      readHanetImage(getAdminApp),
     ]);
     const voted = new Set(votes.filter(doc => doc.exists).map(doc => doc.ref.parent.parent.id));
     const eventById = new Map(events.map(doc => [doc.id, eventSummary(doc, profile.institutionId)]));
 
-    const spaces = [spaceOut("school", institution), spaceOut("cee", institution)];
-    if (profile.courseId) spaces.push(spaceOut("course", institution, profile.courseId));
-    spaces.push(spaceOut("hanet", institution));
+    const spaces = [spaceOut("school", institution, null, hanetImage), spaceOut("cee", institution, null, hanetImage)];
+    if (profile.courseId) spaces.push(spaceOut("course", institution, profile.courseId, hanetImage));
+    spaces.push(spaceOut("hanet", institution, null, hanetImage));
 
     return {
       posts: ordered.map((doc, index) => postOut(doc, institution, mine[index]?.data()?.emojis || [], profile, {
         voted: voted.has(doc.id),
+        hanetImage,
         event: doc.data().eventId ? eventById.get(doc.data().eventId) || undefined : undefined,
       })),
       spaces,
-      publishAs: spacesFor(profile).map(space => spaceOut(space, institution, profile.courseId)),
+      publishAs: spacesFor(profile).map(space => spaceOut(space, institution, profile.courseId, hanetImage)),
       tags: tagsOf(institution),
       emojis: EMOJIS,
       institutionName: institution.name || "",
@@ -612,7 +651,43 @@ function build(getAdminApp) {
     return { ok: true };
   });
 
-  return { listFeed, saveFeedPost, deleteFeedPost, toggleFeedReaction, voteFeedPoll, setFeedPostPinned, reportFeedPost };
+  // An Espacio's picture: whoever publishes there sets it or takes it away
+  // ({ space, uploadPath } or { space, remove: true }). The app uploads a
+  // square image to feed-uploads/{uid}/ first, as for a post.
+  const setFeedSpaceImage = onCall({ invoker: "public" }, async (request) => {
+    const profile = await requireProfile(getAdminApp, request);
+    const space = SPACES.includes(request.data?.space) ? request.data.space : null;
+    if (!space || !spacesFor(profile).includes(space)) {
+      throw new HttpsError("permission-denied", "Solo quien publica en ese Espacio puede cambiar su imagen.");
+    }
+    const institution = space === "hanet" ? null : await requireModule(getAdminApp, profile);
+    const bucket = getStorage(getAdminApp()).bucket(BUCKET);
+    const ref = space === "hanet"
+      ? identityDb(getAdminApp).collection("config").doc("feed")
+      : identityDb(getAdminApp).collection("institutions").doc(profile.institutionId);
+    const field = space === "hanet"
+      ? new FieldPath("hanetImage")
+      : space === "course"
+        ? new FieldPath("feed", "courseImages", profile.courseId)
+        : new FieldPath("feed", "spaces", space, "image");
+    const previous = space === "hanet"
+      ? (await ref.get()).data()?.hanetImage
+      : space === "course" ? institution?.feed?.courseImages?.[profile.courseId] : institution?.feed?.spaces?.[space]?.image;
+
+    let image = null;
+    if (request.data?.remove !== true) {
+      const folder = space === "hanet" ? "feed-hanet" : `institutions/${profile.institutionId}/feed-spaces`;
+      const staged = await moveStagedImage(getAdminApp, profile.uid, request.data?.uploadPath, null, folder);
+      image = { ...staged, updatedAt: Timestamp.now(), updatedBy: profile.uid };
+    }
+    if (space === "hanet") await ref.set({ hanetImage: image }, { merge: true });
+    else await ref.update(field, image);
+    if (space === "hanet") hanetImageCache = { at: Date.now(), image };
+    if (previous?.path) await bucket.file(previous.path).delete({ ignoreNotFound: true }).catch(() => undefined);
+    return { imageUrl: image ? storageUrl(image.path, image.token) : null };
+  });
+
+  return { listFeed, saveFeedPost, setFeedSpaceImage, deleteFeedPost, toggleFeedReaction, voteFeedPoll, setFeedPostPinned, reportFeedPost };
 }
 
 module.exports = { build };

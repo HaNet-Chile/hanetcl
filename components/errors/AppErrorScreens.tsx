@@ -1,3 +1,4 @@
+import { expectSignOut } from '@/services/session-end';
 import { ERROR_ICONS, ErrorScreen, Strong } from '@/components/errors/ErrorScreen';
 import { HanetButton } from '@/components/ui/hanet-button';
 import { HanetDialog } from '@/components/ui/hanet-dialog';
@@ -36,6 +37,7 @@ export async function restartApp() {
 export async function leaveSession() {
   try {
     await unregisterDevice();
+    expectSignOut();
     await signOut(auth);
   } catch {
     // A blocked or offline session still ends locally.

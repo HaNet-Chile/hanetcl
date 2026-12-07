@@ -19,6 +19,7 @@ import { noteAppOpened, noteRoute, noteSchoolDays } from '@/services/achievement
 import { LaunchSplash } from '@/components/LaunchSplash';
 import { AppErrorLayer, FatalBoundary } from '@/components/errors/AppErrorLayer';
 import { UpdatePrompt } from '@/components/system/update-prompt';
+import { SessionEndedAlert } from '@/components/system/session-ended-alert';
 import { AppColors } from '@/constants/design-tokens';
 import { sheetDetents } from '@/constants/sheets';
 import { useSession } from '@/services/auth-service';
@@ -328,6 +329,7 @@ export default function RootLayout() {
           <LaunchSplash ready={routed && (!signedInAtLaunch || contentReady || waitedEnough)} quick={returning} />
           <AppErrorLayer />
           <UpdatePrompt />
+          <SessionEndedAlert />
         </ThemeProvider>
       </PaperProvider>
     </GestureHandlerRootView>

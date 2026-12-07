@@ -1,5 +1,5 @@
 import { OnboardingProgress } from '@/components/OnboardingProgress';
-import { AlertModal } from '@/components/ui/alert-modal';
+import { HanetPrompt } from '@/components/ui/hanet-prompt';
 import InstitutionBanner from '@/components/InstitutionBanner';
 import { InstitutionSync } from '@/components/InstitutionSync';
 import { ThemedText } from '@/components/themed-text';
@@ -379,41 +379,25 @@ export default function LinkInstitutionScreen() {
         </ScrollView>
       </KeyboardAvoidingView>
 
-      <AlertModal visible={reviewOpen} onRequestClose={closeReview}>
-        <View style={styles.overlay}>
-          <View accessibilityViewIsModal style={styles.review}>
-            <ThemedText style={styles.reviewTitle}>{t('linkInstitution.sonTusDatos')}</ThemedText>
-            <ThemedText style={styles.reviewBody}>
-              {t('linkInstitution.quedaranVinculadosATuHanet')}
-            </ThemedText>
-            {!!status?.person && (
-              <View style={styles.reviewList}>
-                <ThemedText style={styles.reviewItem}>•  {status.person.fullName}</ThemedText>
-                <ThemedText style={styles.reviewItem}>•  {status.person.rut.slice(0, -1)}-{status.person.rut.slice(-1)}</ThemedText>
-                <ThemedText style={styles.reviewItem}>•  {status.person.curso}</ThemedText>
-                <ThemedText style={styles.reviewItem}>{t('linkInstitution.estudianteInstitutionname', { institutionName })}</ThemedText>
-              </View>
-            )}
-            {!!finishError && <ThemedText accessibilityLiveRegion="assertive" style={styles.reviewError}>{finishError}</ThemedText>}
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: finishing, busy: finishing }}
-              disabled={finishing}
-              onPress={finish}
-              style={({ pressed }) => [styles.reviewConfirm, finishing && styles.busy, pressed && styles.pressed]}
-            >
-              <ThemedText style={styles.reviewConfirmText}>{finishing ? t('linkInstitution.vinculando') : t('linkInstitution.siSonMios')}</ThemedText>
-            </Pressable>
-            <Pressable accessibilityRole="button" disabled={finishing} onPress={closeReview} style={({ pressed }) => [styles.reviewBack, pressed && styles.pressed]}>
-              <ThemedText style={styles.reviewBackText}>{t('eventInfo.volverAtras')}</ThemedText>
-            </Pressable>
-            <ThemedText style={styles.reviewNote}>
-              {t('linkInstitution.siAlgunDatoNoEs')}
-            </ThemedText>
+      <HanetPrompt
+        visible={reviewOpen}
+        onRequestClose={closeReview}
+        icon="id-clipboard"
+        title={t('linkInstitution.sonTusDatos')}
+        body={t('linkInstitution.quedaranVinculadosATuHanet')}
+        secondary={{ label: t('eventInfo.volverAtras'), onPress: closeReview, disabled: finishing }}
+        primary={{ label: finishing ? t('linkInstitution.vinculando') : t('linkInstitution.siSonMios'), onPress: finish, disabled: finishing }}
+      >
+        {!!status?.person && (
+          <View style={styles.reviewList}>
+            <ThemedText style={styles.reviewName}>{status.person.fullName}</ThemedText>
+            <ThemedText style={styles.reviewItem}>{status.person.rut.slice(0, -1)}-{status.person.rut.slice(-1)}  ·  {status.person.curso}</ThemedText>
+            <ThemedText style={styles.reviewItem}>{t('linkInstitution.estudianteInstitutionname2', { institutionName })}</ThemedText>
           </View>
-        </View>
-      </AlertModal>
+        )}
+        {!!finishError && <ThemedText accessibilityLiveRegion="assertive" style={styles.reviewError}>{finishError}</ThemedText>}
+        <ThemedText style={styles.reviewNote}>{t('linkInstitution.siAlgunDatoNoEs')}</ThemedText>
+      </HanetPrompt>
       {syncing && <InstitutionSync logoUrl={status?.logoUrl} />}
     </FrostedScreen>
   );
@@ -690,87 +674,47 @@ const styles = StyleSheet.create({
   resendWaiting: {
     opacity: 0.55,
   },
-  overlay: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: AppSpacing.xl,
-  },
-  review: {
-    width: '100%',
-    maxWidth: 360,
-    padding: AppSpacing.xxl,
-    gap: AppSpacing.md,
-    borderRadius: AppRadii.xl,
-    borderCurve: 'continuous',
-    backgroundColor: AppColors.tile,
-  },
-  reviewTitle: {
-    fontFamily: 'DMSans_700Bold',
-    fontSize: 20,
-    lineHeight: 26,
-    letterSpacing: -0.8,
-    color: AppColors.textOnLight,
-  },
-  reviewBody: {
-    fontFamily: 'DMSans_500Medium',
-    fontSize: 14,
-    lineHeight: 20,
-    letterSpacing: -0.35,
-    color: AppColors.textOnLight,
-  },
+  // The roster's data, in its own block inside the prompt.
   reviewList: {
+    alignSelf: 'stretch',
+    alignItems: 'center',
     gap: 2,
+    paddingVertical: 14,
+    paddingHorizontal: 18,
+    borderRadius: 24,
+    borderCurve: 'continuous',
+    backgroundColor: AppColors.promptInset,
+  },
+  reviewName: {
+    fontFamily: 'DMSans_700Bold',
+    fontSize: 16,
+    lineHeight: 22,
+    letterSpacing: -0.4,
+    textAlign: 'center',
+    color: AppColors.controlOnActive,
   },
   reviewItem: {
     fontFamily: 'DMSans_500Medium',
     fontSize: 14,
     lineHeight: 20,
     letterSpacing: -0.35,
-    color: AppColors.textOnLight,
+    textAlign: 'center',
+    color: AppColors.controlOnActive,
   },
   reviewError: {
     fontFamily: 'DMSans_700Bold',
     fontSize: 13,
     lineHeight: 18,
+    textAlign: 'center',
     color: AppColors.errorTextOnLight,
-  },
-  reviewConfirm: {
-    height: 48,
-    marginTop: AppSpacing.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: AppRadii.pill,
-    backgroundColor: AppColors.primary,
-  },
-  reviewConfirmText: {
-    fontFamily: 'DMSans_700Bold',
-    fontSize: 14,
-    lineHeight: 20,
-    letterSpacing: -0.35,
-    color: AppColors.textPrimary,
-  },
-  reviewBack: {
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: AppRadii.pill,
-    backgroundColor: AppColors.textOnLight,
-  },
-  reviewBackText: {
-    fontFamily: 'DMSans_700Bold',
-    fontSize: 14,
-    lineHeight: 20,
-    letterSpacing: -0.35,
-    color: AppColors.textOnDark,
   },
   reviewNote: {
     textAlign: 'center',
-    fontFamily: 'DMSans_400Regular',
+    fontFamily: 'DMSans_500Medium',
     fontSize: 12,
     lineHeight: 16,
-    color: AppColors.textOnLight,
-    opacity: 0.8,
+    color: AppColors.controlOnActive,
+    opacity: 0.75,
   },
   pressed: {
     opacity: 0.6,

@@ -1,6 +1,6 @@
 import { AppColors, AppFlexFonts, AppTileLift, AppType } from '@/constants/design-tokens';
 import React from 'react';
-import { Pressable, View, StyleSheet } from 'react-native';
+import { Platform, Pressable, View, StyleSheet, useWindowDimensions } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { useRouter } from 'expo-router';
 import { MarqueeLine } from '@/components/events/event-ui';
@@ -20,7 +20,7 @@ import { CelebrationTile } from '@/components/anniversary/celebration-tile';
 import { anniversaryDay, daysTo, formatPoints, phaseOf, ranking, todaysActivities } from '@/services/anniversary-service';
 import { useWelcomeSeen } from '@/services/anniversary-welcome';
 import type { AnniversaryState } from '@/services/anniversary-service';
-import { t } from '@/i18n';
+import { t, weekdaysShort } from '@/i18n';
 import { Stripes } from '@/components/ui/stripes';
 import { useGradesBadge } from '@/components/grades/grades-tile';
 
@@ -38,9 +38,43 @@ type GridItemProps = {
   topStrip?: React.ReactNode;
   href?: any;
   iconSize?: number;
+  /** With nothing in the side badge, today's date fills that side. */
+  sideDate?: boolean;
 };
 
-function GridItem({ title, IconComponent, height, badgeText, badgeStripes, layout = 'default', sideBadge, topStrip, href, iconSize }: GridItemProps) {
+/** Today's date, so it turns over at midnight while the Home stays open. */
+function useToday() {
+  const [today, setToday] = React.useState(() => new Date());
+  React.useEffect(() => {
+    const id = setInterval(() => {
+      const now = new Date();
+      setToday((prev) => (prev.toDateString() === now.toDateString() ? prev : now));
+    }, 60_000);
+    return () => clearInterval(id);
+  }, []);
+  return today;
+}
+
+// The Calendar tile with nothing coming up: the day's number, big, with the
+// weekday over it, like a calendar icon (muxp 2026-12-04).
+function TodayDate() {
+  const today = useToday();
+  // On narrow phones (under 380 pt) the tile is too tight for "Calendario"
+  // next to the big number, so the number steps down a size.
+  const narrow = useWindowDimensions().width < 380;
+  return (
+    <View style={[styles.todayDate, narrow && styles.todayDateNarrow]} accessible={false} importantForAccessibility="no-hide-descendants">
+      <ThemedText numberOfLines={1} style={styles.todayWeekday}>{weekdaysShort()[today.getDay()]}</ThemedText>
+      <ThemedText numberOfLines={1} style={[
+          styles.todayNumber,
+          narrow && styles.todayNumberNarrow,
+          today.getDate() < 10 && (narrow ? styles.todayNumberSingleNarrow : styles.todayNumberSingle),
+        ]}>{today.getDate()}</ThemedText>
+    </View>
+  );
+}
+
+function GridItem({ title, IconComponent, height, badgeText, badgeStripes, layout = 'default', sideBadge, sideDate, topStrip, href, iconSize }: GridItemProps) {
   const isSideBadge = layout === 'side-badge';
   const router = useRouter();
 
@@ -64,7 +98,7 @@ function GridItem({ title, IconComponent, height, badgeText, badgeStripes, layou
             </View>
             <ThemedText style={styles.itemTitleSide}>{title}</ThemedText>
           </View>
-          {sideBadge && (
+          {sideBadge ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={sideBadge.label}
@@ -74,7 +108,7 @@ function GridItem({ title, IconComponent, height, badgeText, badgeStripes, layou
               <ThemedText numberOfLines={1} style={styles.sideBadgeTextMain}>{sideBadge.main}</ThemedText>
               <ThemedText numberOfLines={1} style={styles.sideBadgeTextSub}>{sideBadge.sub}</ThemedText>
             </Pressable>
-          )}
+          ) : sideDate ? <TodayDate /> : null}
         </View>
       ) : (
         <View style={[styles.gridItemInnerDefault, badgeText ? { paddingTop: 36 } : topStrip ? { paddingTop: 41 } : {}]}>
@@ -260,6 +294,7 @@ export default function GridMenu({ nextCalendarItem, promotedEvent, anniversary 
           sideBadge={nextCalendarItem ? calendarBadge(nextCalendarItem, () => openCalendarItem(nextCalendarItem)) : null}
           href="/calendar"
           iconSize={26}
+          sideDate
         />
         {celebrate ? (
           <CelebrationTile
@@ -369,6 +404,47 @@ const styles = StyleSheet.create({
     backgroundColor: AppColors.surfaceMuted,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  todayDate: {
+    paddingRight: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    // Digits have no descenders, so the number's line box leaves empty room
+    // under the ink and the date sat high. Measured on the ink (iPhone
+    // capture and web, 2026-12-05) so it stays centered in the card.
+    transform: [{ translateY: Platform.select({ ios: 6, default: 2.5 }) }],
+  },
+  todayDateNarrow: {
+    paddingRight: 12,
+    transform: [{ translateY: Platform.select({ ios: 4.7, default: 1.5 }) }],
+  },
+  todayNumberNarrow: {
+    fontSize: 36,
+    lineHeight: 38,
+    letterSpacing: -1.2,
+  },
+  todayWeekday: {
+    fontSize: 13,
+    lineHeight: 15,
+    letterSpacing: 0,
+    fontFamily: 'DMSans_700Bold',
+    color: AppColors.accent,
+  },
+  todayNumber: {
+    fontFamily: AppFlexFonts.numbers,
+    fontSize: 46,
+    lineHeight: 48,
+    letterSpacing: -1.5,
+    color: AppColors.textOnLight,
+    includeFontPadding: false,
+  },
+  // On the web a lone digit's ink lands right of the weekday (3 pt for "5";
+  // under 1 pt on the iPhone, and two digits already line up).
+  todayNumberSingle: {
+    transform: [{ translateX: Platform.OS === 'web' ? -3 : 0 }],
+  },
+  todayNumberSingleNarrow: {
+    transform: [{ translateX: Platform.OS === 'web' ? -1.25 : 0 }],
   },
   sideBadgePressed: {
     opacity: 0.8,

@@ -5,7 +5,7 @@ import { FatalScreen, NotFoundScreen } from '@/components/errors/AppErrorScreens
 import { CheckInResultCard } from '@/components/events/checkin-result';
 import type { CheckInResult } from '@/components/events/checkin-result';
 import { FeedEventCard, FeedPollView } from '@/components/feed/feed-attachments';
-import { ReactionChips, ReactionPicker } from '@/components/feed/feed-ui';
+import { FeedPostView, ReactionChips, ReactionPicker, SpaceStories } from '@/components/feed/feed-ui';
 import { NowNextCard } from '@/components/schedule/now-next-card';
 import { StoryShareSheet, storyShareAvailable } from '@/components/share/story-share';
 import type { StoryItem } from '@/components/share/story-share';
@@ -21,7 +21,7 @@ import { HanetChip } from '@/components/ui/hanet-chip';
 import { useRouter } from 'expo-router';
 import { getMyProfile } from '@/services/auth-service';
 import type { HnEvent } from '@/services/events-service';
-import type { FeedEvent, FeedPoll, FeedPost, FeedReaction } from '@/services/feed-service';
+import type { FeedEvent, FeedPoll, FeedPost, FeedReaction, FeedSpace } from '@/services/feed-service';
 import { idQrValue, msToNextCode } from '@/services/hanet-id-service';
 import { previewExamActivity, previewExamReminder, previewMorningSummary } from '@/services/exam-reminders';
 import type { ScheduleBlock } from '@/services/schedule-service';
@@ -29,7 +29,7 @@ import { widgetsAvailable, widgetsShareData } from '@/services/widget-service';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
 import { useWide, widePageStyle } from '@/components/ui/wide-page';
 import QRCode from 'react-native-qrcode-svg';
 import Animated, { FadeIn, FadeInRight, FadeOutLeft, useReducedMotion } from 'react-native-reanimated';
@@ -66,6 +66,12 @@ const previewIcon: Record<PreviewMode, React.ComponentProps<typeof CustomIcon>['
 };
 
 const EMOJIS = ['👍', '❤️', '😂', '🎉', '😮', '🔥', '👏'];
+const SAMPLE_SPACES: FeedSpace[] = [
+  { key: 'school', name: 'Comunidad (ejemplo)', initials: 'IN', official: true, kind: 'Oficial' },
+  { key: 'cee', name: 'CEE (ejemplo)', initials: 'CE', official: true, kind: 'Centro de estudiantes' },
+  { key: 'course:ejemplo', name: 'Directiva (ejemplo)', initials: '2K', official: false, kind: 'Directiva de curso' },
+  { key: 'hanet', name: 'HaNet', initials: 'HN', official: true, kind: 'HaNet' },
+];
 const HOUR = 3_600_000;
 
 // Example data, built once per visit so the dates stay near "now".
@@ -216,6 +222,8 @@ export default function UiShowcaseScreen() {
   const [vote, setVote] = useState<string | null>(null);
   const [reactions, setReactions] = useState<FeedReaction[]>([{ emoji: '🎉', count: 12, mine: false }, { emoji: '🔥', count: 4, mine: false }]);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [storySpace, setStorySpace] = useState<string | null>(null);
+  const { width: windowWidth } = useWindowDimensions();
   const [story, setStory] = useState<StoryItem | null>(null);
   const [checkin, setCheckin] = useState(0);
   const [notice, setNotice] = useState<{ key: string; text: string } | null>(null);
@@ -343,6 +351,30 @@ export default function UiShowcaseScreen() {
             <FeedEventCard event={sample.feedEvent} onPress={() => say('event', 'En el Feed esto abre el evento.')} />
           </View>
           <Note>{notice?.key === 'event' ? notice.text : null}</Note>
+        </Section>
+
+        <Section title="Espacios" description="La fila de arriba del Feed, como historias. El anillo rosado marca un Espacio con publicaciones nuevas desde la última visita; la gota gris se desliza al elegido.">
+          <View style={styles.bleed}>
+            <SpaceStories spaces={SAMPLE_SPACES} selected={storySpace} fresh={new Set(['cee'])} onSelect={setStorySpace} />
+          </View>
+        </Section>
+
+        <Section title="Publicación" description="Como en X: la marca del Espacio va al lado y el texto en su columna. El punto rosado marca una publicación nueva. Las fotos van en mosaico y dos toques sobre ellas reaccionan con el primer emoji.">
+          <View style={styles.bleed}>
+            <FeedPostView
+              post={{ ...sample.post, reactions }}
+              emojis={EMOJIS}
+              width={Math.min(windowWidth, 480)}
+              now={now}
+              fresh
+              onReact={react}
+              onVote={() => undefined}
+              onOpenEvent={() => say('post', 'En el Feed esto abre el evento.')}
+              onMore={() => say('post', 'En el Feed esto abre las opciones.')}
+              onShare={() => say('post', 'En el Feed esto comparte la publicación.')}
+            />
+          </View>
+          <Note>{notice?.key === 'post' ? notice.text : null}</Note>
         </Section>
         </Anchor>
 

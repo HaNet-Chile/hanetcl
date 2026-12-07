@@ -1,3 +1,4 @@
+import { SaveFailedAlert } from '@/components/ui/save-failed-alert';
 import { hallFormStyles as styles } from '@/components/classhall/hall-form';
 import { SubmissionItemRow, dueLabel } from '@/components/classhall/task-ui';
 import { ThemedText } from '@/components/themed-text';
@@ -60,6 +61,8 @@ function SubmitScreen() {
   const [links, setLinks] = useState<Link[]>([]);
   const [note, setNote] = useState(previous?.note ?? '');
   const [error, setError] = useState<string | null>(null);
+  // A hand-in the server did not take (not a file that cannot go): the pink alert.
+  const [failed, setFailed] = useState<string | null>(null);
   const [choosingPhoto, setChoosingPhoto] = useState(false);
   const [addingLink, setAddingLink] = useState(false);
   const [linkText, setLinkText] = useState('');
@@ -137,9 +140,15 @@ function SubmitScreen() {
       setProgress(null);
       allowLeave();
       router.back();
+      setFailed(null);
     } catch (submitError) {
       setProgress(null);
-      setError(submitError instanceof DocumentError ? submitError.message : describeAuthError(submitError, t('classhall.submit.noPudimosEntregarLaTarea')));
+      if (submitError instanceof DocumentError) {
+        setFailed(null);
+        setError(submitError.message);
+      } else {
+        setFailed(describeAuthError(submitError, t('classhall.submit.noPudimosEntregarLaTarea')));
+      }
     }
   };
 
@@ -270,6 +279,14 @@ function SubmitScreen() {
         </View>
       </HanetDialog>
       {dialog}
+      <SaveFailedAlert
+        visible={!!failed}
+        title={t('classhall.submit.noSeEntregoLaTarea')}
+        message={failed ?? ''}
+        retrying={submitting}
+        onRetry={() => void submit()}
+        onBack={() => setFailed(null)}
+      />
     </KeyboardScroll>
   );
 }

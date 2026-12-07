@@ -18,6 +18,8 @@ export type FeedSpace = {
   official: boolean;
   /** "Oficial", "Centro de estudiantes"… */
   kind: string;
+  /** Its own picture; without one it shows its initials (or HaNet's mark). */
+  imageUrl?: string | null;
 };
 
 export type FeedAudience =
@@ -241,6 +243,36 @@ export async function uploadFeedImage(localUri: string) {
   const uploadPath = `feed-uploads/${uid}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   await uploadBytes(ref(storage, uploadPath), blob, { contentType: 'image/jpeg' });
   return uploadPath;
+}
+
+/** A square picture for an Espacio, cropped on the phone and resized to 512 px. */
+export async function pickSpaceImage(): Promise<string | null> {
+  const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1, allowsEditing: true, aspect: [1, 1] });
+  if (result.canceled || !result.assets[0]) return null;
+  const asset = result.assets[0];
+  const side = Math.min(asset.width || 512, asset.height || 512);
+  const resized = await manipulateAsync(
+    asset.uri,
+    [
+      // The web picker can't crop: there it takes the center square.
+      ...(asset.width && asset.height && asset.width !== asset.height
+        ? [{ crop: { originX: (asset.width - side) / 2, originY: (asset.height - side) / 2, width: side, height: side } }]
+        : []),
+      ...(side > 512 ? [{ resize: { width: 512, height: 512 } }] : []),
+    ],
+    { compress: 0.85, format: SaveFormat.JPEG },
+  );
+  return resized.uri;
+}
+
+/**
+ * Sets an Espacio's picture (a photo already uploaded with uploadFeedImage)
+ * or, with null, goes back to its initials. Only whoever publishes there.
+ */
+export async function setFeedSpaceImage(space: 'school' | 'cee' | 'course' | 'hanet', uploadPath: string | null) {
+  const call = httpsCallable<{ space: string; uploadPath?: string; remove?: boolean }, { imageUrl: string | null }>(functions, 'setFeedSpaceImage');
+  const result = await call(uploadPath ? { space, uploadPath } : { space, remove: true });
+  return result.data.imageUrl;
 }
 
 const MONTHS = monthsShort();

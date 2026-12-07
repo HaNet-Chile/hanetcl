@@ -9,6 +9,8 @@ import { capitalize, months, t, weekdays } from '@/i18n';
 
 // How a suspension of classes or an early dismissal shows in the Calendar:
 // a solid pink card on top of the day, and a pink line where classes end.
+// A national holiday is known ahead and asks nothing of anyone, so its card
+// is grey: the pink stays for what the school changed.
 
 const WEEKDAYS = weekdays();
 const MONTHS = months();
@@ -35,8 +37,9 @@ export function changeDates(change: Pick<DayChange, 'from' | 'to'>) {
     : t('components.calendar.dayChangeBanner.delShortAlShort2', { short: short(change.from), short2: short(change.to) });
 }
 
-/** "Clases suspendidas" or "Salida anticipada · 12:30". */
+/** "Clases suspendidas", "Salida anticipada · 12:30" or "Feriado". */
 export function changeTitle(change: Pick<DayChange, 'kind' | 'endsAt'>) {
+  if (change.kind === 'holiday') return t('components.calendar.dayChangeBanner.feriado');
   return change.kind === 'suspended'
     ? t('components.calendar.dayChangeBanner.clasesSuspendidas')
     : t('components.calendar.dayChangeBanner.salidaALasEndsat', { endsAt: change.endsAt ?? '' });
@@ -50,6 +53,7 @@ export function changeScope(change: Pick<DayChange, 'scope' | 'courses'>) {
 /** The card on top of a day that changed. Admin and HNT can manage it from there. */
 export function DayChangeBanner({ change, canManage }: { change: DayChange; canManage: boolean }) {
   const router = useRouter();
+  if (change.kind === 'holiday') return <HolidayBanner change={change} />;
   const meta = `${changeDates(change)} · ${changeScope(change)}`;
   return (
     <View accessibilityRole="summary" style={styles.banner}>
@@ -77,19 +81,45 @@ export function DayChangeBanner({ change, canManage }: { change: DayChange; canM
   );
 }
 
-/** The coming suspensions and early dismissals, for the Horario: the week stays as it is. */
+/** A national holiday: grey, with its name, and nothing to manage. */
+function HolidayBanner({ change }: { change: DayChange }) {
+  const meta = [changeDates(change), t('components.calendar.dayChangeBanner.feriadoNacional'), change.irrenunciable ? t('components.calendar.dayChangeBanner.irrenunciable') : null]
+    .filter(Boolean)
+    .join(' · ');
+  return (
+    <View accessibilityRole="summary" style={[styles.banner, styles.holiday]}>
+      <ThemedText style={styles.meta} numberOfLines={2}>{meta}</ThemedText>
+      <ThemedText style={styles.title}>{change.reason || changeTitle(change)}</ThemedText>
+      <ThemedText style={styles.note}>{t('components.calendar.dayChangeBanner.noHayClases')}</ThemedText>
+    </View>
+  );
+}
+
+// The Horario names the holidays of the next two weeks, not the whole year.
+const HOLIDAY_AHEAD_DAYS = 14;
+
+/** The coming suspensions, early dismissals and holidays, for the Horario: the week stays as it is. */
 export function DayChangeList({ changes }: { changes: DayChange[] }) {
   const today = new Date();
   const key = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-  const coming = changes.filter(change => change.to >= key).sort((a, b) => a.from.localeCompare(b.from));
+  const ahead = new Date(today.getFullYear(), today.getMonth(), today.getDate() + HOLIDAY_AHEAD_DAYS);
+  const aheadKey = `${ahead.getFullYear()}-${String(ahead.getMonth() + 1).padStart(2, '0')}-${String(ahead.getDate()).padStart(2, '0')}`;
+  const coming = changes
+    .filter(change => change.to >= key && (change.kind !== 'holiday' || change.from <= aheadKey))
+    .sort((a, b) => a.from.localeCompare(b.from));
   if (!coming.length) return null;
+  const onlyHolidays = coming.every(change => change.kind === 'holiday');
   return (
-    <View style={styles.list}>
+    <View style={[styles.list, onlyHolidays && styles.listQuiet]}>
       {coming.map(change => (
         <View key={change.id} style={styles.row}>
-          <View style={styles.rowDot} />
+          <View style={[styles.rowDot, change.kind === 'holiday' && styles.rowDotQuiet]} />
           <View style={styles.rowText}>
-            <ThemedText style={styles.rowTitle}>{changeDates(change)}: {changeTitle(change).toLocaleLowerCase('es')}</ThemedText>
+            <ThemedText style={styles.rowTitle}>
+              {change.kind === 'holiday'
+                ? `${changeDates(change)}: ${t('components.calendar.dayChangeBanner.feriado').toLocaleLowerCase('es')}`
+                : `${changeDates(change)}: ${changeTitle(change).toLocaleLowerCase('es')}`}
+            </ThemedText>
             {!!change.reason && <ThemedText style={styles.rowReason}>{change.reason}</ThemedText>}
           </View>
         </View>
@@ -118,6 +148,9 @@ const styles = StyleSheet.create({
     borderRadius: AppRadii.lg,
     borderCurve: 'continuous',
     backgroundColor: AppColors.accent,
+  },
+  holiday: {
+    backgroundColor: AppColors.surfaceRaised,
   },
   meta: {
     ...AppType.caption,
@@ -166,6 +199,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: AppColors.accent,
   },
+  listQuiet: {
+    borderColor: AppColors.surfaceRaised,
+  },
   row: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -177,6 +213,9 @@ const styles = StyleSheet.create({
     marginTop: 6,
     borderRadius: 4,
     backgroundColor: AppColors.accent,
+  },
+  rowDotQuiet: {
+    backgroundColor: AppColors.textSecondary,
   },
   rowText: {
     flex: 1,

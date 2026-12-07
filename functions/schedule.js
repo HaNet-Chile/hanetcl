@@ -3,7 +3,8 @@ const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { getFirestore, FieldValue, Timestamp } = require("firebase-admin/firestore");
 const { sendPush } = require("./classhall-notify");
 const { subjectKey } = require("./subjects");
-const { loadChanges, changesForCourse, changeOn, minutesOf: changeMinutes } = require("./day-changes");
+const { loadChanges, changesForCourse, changeOn, addDays, chileParts, minutesOf: changeMinutes } = require("./day-changes");
+const { holidayChanges } = require("./holidays");
 const { weatherFor } = require("./weather");
 const { loadPhrases, ondaMessage } = require("./morning-onda");
 const { schoolYearOf } = require("./institutions");
@@ -257,7 +258,12 @@ function build(getAdminApp) {
         : null,
     ]);
     const data = doc?.data();
-    const changes = await loadChanges(getAdminApp, profile.institutionId);
+    // The institution's changes and Chile's national holidays, from yesterday on.
+    const [stored, holidays] = await Promise.all([
+      loadChanges(getAdminApp, profile.institutionId),
+      holidayChanges(getAdminApp, addDays(chileParts(Date.now()).date, -1)).catch(() => []),
+    ]);
+    const changes = [...stored, ...holidays];
     const hallsDb = classhallDb(getAdminApp).collection("halls");
     const [halls, courseHalls] = await Promise.all([
       // On their own timetable, the electivos and dominios this person is in.
@@ -279,7 +285,7 @@ function build(getAdminApp) {
       }),
       hallBlocks: halls ? halls.docs.filter(hall => HALL_PLANS.includes(hall.data().plan)).flatMap(hallBlocksOut) : [],
       updatedAt: data?.updatedAt?.toMillis?.() ?? null,
-      // Suspensions and early dismissals of this course that have not ended.
+      // Suspensions, early dismissals and holidays of this course that have not ended.
       changes: courseId ? changesForCourse(changes, courseId) : [],
       canChangeDays: ["Admin", "HNT"].includes(profile.role),
       canEdit: !!courseId && canEdit(profile, courseId),
@@ -331,6 +337,14 @@ function build(getAdminApp) {
     const calendar = calendarDb(getAdminApp);
     const { start, end } = chileDayRange(now);
     const slot = morningSlot(now);
+
+    // No summary on a national holiday (holidays.js), for anyone.
+    const holidayDate = chileDay(now).date;
+    const holidayToday = (await holidayChanges(getAdminApp, holidayDate).catch(() => [])).find(change => change.from === holidayDate);
+    if (holidayToday) {
+      console.log("sendMorningSummary: feriado", holidayDate, holidayToday.reason);
+      return;
+    }
 
     // Who gets it now, with their course.
     let users;

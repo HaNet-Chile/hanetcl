@@ -551,6 +551,7 @@
     "estaSemana": "Esta semana",
     "esteAno": "Este año",
     "esteMes": "Este mes",
+    "feriadoReason": ", feriado: {{reason}}",
     "fulldateVerElMes": "{{fullDate}}. Ver el mes",
     "iniciaSesionParaVerEl": "Inicia sesión para ver el calendario de tu curso.",
     "intentarDeNuevo": "Intentar de nuevo",
@@ -662,6 +663,7 @@
       "noPudimosEliminarLaEvaluacion": "No pudimos eliminar la evaluación. Inténtalo nuevamente.",
       "noPudimosPublicarLasNotas": "No pudimos publicar las notas. Inténtalo nuevamente.",
       "noPudimosSubirLaT": "No pudimos subir la T.E. Inténtalo nuevamente.",
+      "noSePublicaronLasNotas": "No se publicaron las notas",
       "notas": "Notas",
       "pdfOFoto": "PDF o foto",
       "ponerNotas": "Poner notas",
@@ -914,6 +916,7 @@
       "noCierresLaAppHasta": "No cierres la app hasta que termine.",
       "noPudimosAbrirLaFoto": "No pudimos abrir la foto.",
       "noPudimosEntregarLaTarea": "No pudimos entregar la tarea. Revisa tu conexión e inténtalo nuevamente.",
+      "noSeEntregoLaTarea": "No se entregó la tarea",
       "paraTareasEnElCuaderno": "Para tareas en el cuaderno o en papel: que se vea toda la hoja, con buena luz.",
       "pdfWordPowerpointExcelO": "PDF, Word, PowerPoint, Excel o imagen, hasta 10 MB cada uno. Vínculos a Drive, Canva, YouTube u otros.",
       "porEjemploQueParteTe": "Por ejemplo, qué parte te costó.",
@@ -1185,8 +1188,12 @@
         "administrar": "Administrar",
         "clasesSuspendidas": "Clases suspendidas",
         "delShortAlShort2": "Del {{short}} al {{short2}}",
+        "feriado": "Feriado",
+        "feriadoNacional": "Feriado nacional",
+        "irrenunciable": "Irrenunciable",
         "lasPruebasDeEstosDias": "Las pruebas de estos días pasan a la clase siguiente de su asignatura.",
         "lasPruebasDespuesDeLa": "Las pruebas después de la salida pasan a la clase siguiente de su asignatura.",
+        "noHayClases": "No hay clases.",
         "salidaALasEndsat": "Salida a las {{endsAt}}"
       },
       "monthYearViews": {
@@ -1380,6 +1387,7 @@
         "publicarOBuscar": "Publicar o buscar"
       },
       "feedScreen": {
+        "cambiarImagenDelEspacio": "Cambiar imagen del Espacio",
         "comoTexto": "Como texto",
         "compartirPublicacion": "Compartir publicación",
         "crearPublicacion": "Crear publicación",
@@ -1388,8 +1396,10 @@
         "desapareceDelFeedParaTodos": "Desaparece del feed para todos, con sus reacciones e imágenes.",
         "eliminarEstaPublicacion": "¿Eliminar esta publicación?",
         "graciasEnviamosTuReporte": "Gracias. Enviamos tu reporte.",
+        "imagenDeName": "Imagen de {{name}}",
         "loRevisaLaAdministracionDe": "Lo revisa la administración de tu institución o el equipo HaNet. Nadie más sabe que la reportaste.",
         "nameTodaviaNoHaPublicado": "{{name}} todavía no ha publicado nada",
+        "noPudimosCambiarLaImagen": "No pudimos cambiar la imagen del Espacio.",
         "noPudimosCambiarLaPublicacion": "No pudimos cambiar la publicación fijada.",
         "noPudimosCargarElFeed": "No pudimos cargar el feed. Desliza hacia abajo para reintentar.",
         "noPudimosEliminarLaPublicacion": "No pudimos eliminar la publicación.",
@@ -1399,7 +1409,9 @@
         "porQueLaReportas": "¿Por qué la reportas?",
         "pruebaConOtraPalabraO": "Prueba con otra palabra o un tag.",
         "quitarDeArriba": "Quitar de arriba",
+        "quitarImagen": "Quitar imagen",
         "reportar": "Reportar",
+        "seVeEnElFeed": "Se ve en el Feed, en cada publicación de este Espacio y en las historias que se comparten. Usa una imagen cuadrada.",
         "tocaAvisosEnLaBarra": "Toca Avisos en la barra para publicar el primero. Lleva el tag #{{tag}} y también sale en el Feed.",
         "tocaFeedEnLaBarra": "Toca Feed en la barra para publicar la primera.",
         "todaviaNoHayPublicaciones": "Todavía no hay publicaciones"
@@ -1417,6 +1429,9 @@
         "nameMostrandoSoloEsteEspacio": "{{name}}, mostrando solo este Espacio",
         "quitarTuReaccion": ", quitar tu reacción",
         "reaccionaste": ", reaccionaste",
+        "tienePublicacionesNuevas": ", tiene publicaciones nuevas",
+        "tocaDosVecesParaReaccionar": "Toca dos veces para reaccionar con {{favorite}}",
+        "todoElFeed": "Todo el Feed",
         "verSoloName": "Ver solo {{name}}",
         "vuelveAMostrarTodoEl": "Vuelve a mostrar todo el feed"
       }
@@ -1632,6 +1647,11 @@
         "sueltaParaVolverAlInicio": "Suelta para volver al inicio",
         "todaviaNoTienesNotificaciones": "Todavía no tienes notificaciones",
         "volverAlInicio": "Volver al inicio"
+      },
+      "pushPermissionDialog": {
+        "activaLasNotificacionesYNo": "Activa las notificaciones y no te pierdas de anuncios, tareas de ClassHall, tus pruebas de Calendar y todo lo que publique tu institución.",
+        "activarNotificaciones": "Activar notificaciones",
+        "podrasElegirQueNotificacionesQuieres": "Podrás elegir qué notificaciones quieres recibir en Configuraciones."
       }
     },
     "onboardingProgress": {
@@ -1657,10 +1677,8 @@
       }
     },
     "pushPermission": {
-      "activaLasNotificaciones": "Activa las notificaciones",
       "activar": "Activar",
-      "ahoraNo": "Ahora no",
-      "teAvisamosDeLoNuevo": "Te avisamos de anuncios y tareas de ClassHall, tus pruebas, tus notas nuevas y lo que publica la institución. Cada aviso se puede apagar en Configuraciones."
+      "ahoraNo": "Ahora no"
     },
     "schedule": {
       "blockEditor": {
@@ -1782,9 +1800,15 @@
         "lasCapturasNoSirvenPara": "Las capturas no sirven para entrar",
         "tuHnQrCambiaCada": "Tu HN-QR cambia cada 30 segundos, así que una captura no funciona. Muéstralo en vivo desde la app."
       },
+      "sessionEndedAlert": {
+        "tuContrasenaCambioOSe": "Tu contraseña cambió o se cerró la sesión en todos tus dispositivos. Vuelve a entrar para seguir usando HaNet.",
+        "tuSesionSeCerro": "Tu sesión se cerró"
+      },
       "updatePrompt": {
+        "actualizaHanet": "Actualiza HaNet",
         "actualizando": "Actualizando…",
         "actualizar": "Actualizar",
+        "hayUnaNuevaVersionDe": "Hay una nueva versión de HaNet descargada. Disfruta de nuevas funciones, herramientas y mejoras de rendimiento y seguridad actualizando la app. ¡Gracias por usar HaNet!",
         "hayUnaVersionNuevaDe": "Hay una versión nueva de HaNet."
       },
       "whatsNewDialog": {
@@ -1907,6 +1931,10 @@
         "bajarElTeclado": "Bajar el teclado",
         "bajarTeclado": "Bajar teclado"
       },
+      "saveFailedAlert": {
+        "intentando": "Intentando…",
+        "volverAIntentar": "Volver a intentar"
+      },
       "sheetFrame": {
         "cerrarHoja": "Cerrar hoja"
       },
@@ -1916,7 +1944,7 @@
     },
     "web": {
       "installGuide": {
-        "agregaHanetATuInicio": "Agrega HaNet a tu inicio",
+        "agregaHanetATuPantalla": "Agrega HaNet a tu pantalla de inicio",
         "bajaYEligeAgregarA": "Baja y elige “Agregar a inicio”.",
         "confirmaYAbreHanetDesde": "Confirma y abre HaNet desde tu pantalla de inicio.",
         "eligeAgregarAInicio": "Elige “Agregar a inicio”.",
@@ -1926,6 +1954,7 @@
         "eligeAgregarPaginaAY": "Elige “Agregar página a” y después “Pantalla de inicio”.",
         "eligeAplicacionesYDespuesInstalar": "Elige “Aplicaciones” y después “Instalar este sitio como una aplicación”.",
         "enLaBarraDeMenus": "En la barra de menús, abre “Archivo”.",
+        "hanetFuncionaMejorEnTu": "HaNet funciona mejor en tu pantalla de inicio. Agrégala y usa HaNet a pantalla completa y con notificaciones push.",
         "hazClicEnAgregarHanet": "Haz clic en “Agregar”. HaNet queda en el Dock.",
         "hazClicEnElIcono": "Haz clic en el ícono de instalar, al final de la barra de direcciones.",
         "hazClicEnElMenu": "Haz clic en el menú ···, arriba a la derecha.",
@@ -1934,8 +1963,6 @@
         "instalaHanetEnTuComputador": "Instala HaNet en tu computador",
         "instalando": "Instalando…",
         "instalar": "Instalar",
-        "seAbreComoUnaApp": "Se abre como una app, a pantalla completa, y así te llegan las notificaciones: en el iPhone solo llegan a HaNet en tu inicio.",
-        "seAbreComoUnaApp2": "Se abre como una app, a pantalla completa, y te llegan las notificaciones.",
         "seAbreEnSuPropia": "Se abre en su propia ventana, como una app, y te llegan las notificaciones.",
         "siNoApareceMenuTransmitir": "Si no aparece: menú ⋮, “Transmitir, guardar y compartir”, “Instalar página como app”.",
         "tocaAgregarYAbreHanet": "Toca “Agregar” y abre HaNet desde tu pantalla de inicio.",
@@ -2761,7 +2788,7 @@
     "correoInstitucional": "Correo institucional",
     "escribeTuCorreoInstitucional": "Escribe tu correo institucional.",
     "esperandoQueConfirmes": "Esperando que confirmes…",
-    "estudianteInstitutionname": "•  Estudiante, {{institutionName}}",
+    "estudianteInstitutionname2": "Estudiante, {{institutionName}}",
     "institutionnamePideComprobarQuienEres": "{{institutionName}} pide comprobar quién eres antes de entrar.",
     "laMasRapida": "La más rápida",
     "noPudimosCargarTuInstitucion": "No pudimos cargar tu institución. Inténtalo nuevamente.",
@@ -2970,6 +2997,7 @@
       "noHayNadieAQuien": "No hay nadie a quien le llegue. Revisa a quién se la envías.",
       "noPudimosEnviarLaNotificacion": "No pudimos enviar la notificación.",
       "noPudimosRevisarAQuien": "No pudimos revisar a quién le llega.",
+      "noSeEnvioLaNotificacion": "No se envió la notificación",
       "porEjemploMananaLaEntrada": "Por ejemplo: Mañana la entrada es por el portón de calle Montt.",
       "quedaEnEnviadasEnOrganizar": "Queda en Enviadas, en Organizar. A quien apagó estos avisos no le suena, pero la ve en Notificaciones.",
       "sinEstoLeLlegaSolo": "Sin esto, le llega solo a los estudiantes.",
