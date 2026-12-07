@@ -4,7 +4,12 @@ name: Versión al mezclar
 # the next version: one commit bumps app.json, package.json and its lock, adds
 # the Novedades entry to constants/changelog.json and deletes the notes. PRs
 # never touch the number, so two of them can't collide over it.
-# A push made with GITHUB_TOKEN starts no other workflow, so this never loops.
+# A push made with GITHUB_TOKEN starts no other workflow, so this never loops
+# (and it can't start "Deploy Firebase" either): the web app is published by
+# the second job below, from the branch tip that already has "Sube a vX", so
+# app.hanet.muxp.art shows the new number. Decided by muxp 2026-12-04: every
+# merge publishes the web, no tag needed. Functions, rules and the other
+# hosting sites still go through "Deploy Firebase" with his OK.
 on:
   push:
     branches:
@@ -63,3 +68,49 @@ jobs:
           done
           echo "No se pudo empujar la versión nueva."
           exit 1
+
+  web:
+    name: Publica la web
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    # Its own queue: if merges pile up, a waiting run is replaced by the newer
+    # one (the tip has everything). Not the "firebase-deploy" group, where it
+    # could replace a waiting functions deploy.
+    concurrency:
+      group: deploy-web
+      cancel-in-progress: false
+    steps:
+      - name: Checkout the branch tip (with "Sube a vX")
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            functions/package-lock.json
+
+      - name: Install dependencies
+        run: |
+          npm ci
+          npm ci --prefix functions
+
+      - name: Build the web app
+        run: npm run web:build
+
+      - name: Authenticate with Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      - name: Deploy to hanet-app
+        run: |
+          npx --yes firebase-tools@15 deploy --only hosting:hanet-app --project hanet-edu --non-interactive --force
+          echo "Web publicada: v$(node -p "require('./package.json').version")"
