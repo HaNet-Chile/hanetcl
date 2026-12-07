@@ -1,6 +1,6 @@
 import { sameSubject } from '@/constants/subjects';
 import type { CalendarWidgetProps } from '@/widgets/calendar-widget';
-import { changeOn, classesOn, isBreak, minutesOf } from './schedule-service';
+import { changeOn, classesOn, isBreak, isDayOff, minutesOf } from './schedule-service';
 import type { DayChange, ScheduleBlock } from './schedule-service';
 import { capitalize, monthsShort, t, weekdays, weekdaysShort } from '@/i18n';
 
@@ -146,7 +146,7 @@ export function calendarWidgetAt(blocks: ScheduleBlock[], events: WidgetEvent[],
     return { ...empty, state: 'empty', title: t('services.calendarWidget.sinMasClasesHoy'), note: t('services.calendarWidget.tienesElRestoDelDia'), inline: t('services.calendarWidget.sinMasClasesHoy') };
   }
   const change = changeOn(changes, now);
-  if (change?.kind === 'suspended') {
+  if (change && isDayOff(change)) {
     return { ...empty, state: 'empty', title: t('services.calendarWidget.sinClasesHoy'), note: change.reason || 'Clases suspendidas', inline: t('services.calendarWidget.sinClasesHoy') };
   }
   return { ...empty, state: 'empty', title: t('services.calendarWidget.sinClasesHoy'), note: t('services.calendarWidget.tienesElDiaLibre'), inline: t('services.calendarWidget.sinClasesHoy') };
