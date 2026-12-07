@@ -3,13 +3,15 @@ import { useEffect, useState } from 'react';
 import { ACHIEVEMENTS, FIRST_VISIT_ROUTES } from '@/constants/achievements';
 import type { Achievement } from '@/constants/achievements';
 import { t } from '@/i18n';
-import { auth } from './firebase';
+import { httpsCallable } from 'firebase/functions';
+import { auth, functions } from './firebase';
 import { restoreCourseSchedule } from './schedule-service';
 
-// Logros (prototype): what each account has done is kept on this phone only,
-// per account, and the logros are worked out from it against the catalog in
-// constants/achievements.ts. Nothing leaves the phone and nothing is sent to
-// the server yet: reinstalling or changing phone starts over.
+// Logros: what each account has done, worked out against the catalog in
+// constants/achievements.ts. The phone keeps its own copy per account (so it
+// works without internet) and syncs it with the account's record on the
+// server (syncMyAchievements, functions/achievements.js), which merges both
+// without losing anything: reinstalling or changing phone keeps the logros.
 
 const PREFIX = 'hn-achievements:';
 /** Days kept for the streak: enough for the longest one in the catalog. */
@@ -40,6 +42,11 @@ const EMPTY: AchievementState = { days: [], bestStreak: 0, counters: {}, earned:
 const memory = new Map<string, AchievementState>();
 const listeners = new Set<() => void>();
 let queue: Promise<unknown> = Promise.resolve();
+/** Accounts already synced with the server since the app opened. */
+const synced = new Set<string>();
+let syncTimer: ReturnType<typeof setTimeout> | null = null;
+/** A change waits this long before going to the server, so a burst is one call. */
+const SYNC_DELAY_MS = 5000;
 
 function dayKey(date: Date) {
   const pad = (value: number) => String(value).padStart(2, '0');
@@ -108,11 +115,15 @@ function settle(state: AchievementState) {
   const earned = { ...state.earned };
   const at = new Date().toISOString();
   const ordered = [...ACHIEVEMENTS].sort((a, b) => Number(a.metric === 'firsts') - Number(b.metric === 'firsts'));
+  let added = false;
   for (const achievement of ordered) {
     if (earned[achievement.id]) continue;
-    if (metricValue({ ...state, earned }, achievement.metric) >= achievement.goal) earned[achievement.id] = at;
+    if (metricValue({ ...state, earned }, achievement.metric) >= achievement.goal) {
+      earned[achievement.id] = at;
+      added = true;
+    }
   }
-  return { ...state, earned };
+  return added ? { ...state, earned } : state;
 }
 
 function storageKey(uid: string) {
@@ -130,16 +141,79 @@ async function load(uid: string): Promise<AchievementState> {
     // A broken record starts over rather than breaking the profile.
   }
   if (!memory.has(uid)) memory.set(uid, state);
+  if (!synced.has(uid)) {
+    synced.add(uid);
+    setTimeout(() => void syncAchievements(uid), 0);
+  }
   return memory.get(uid)!;
 }
 
+function union(a: string[] = [], b: string[] = []) {
+  return [...new Set([...a, ...b])];
+}
+
+/** Two records as one, the same way the server merges them. */
+function mergeStates(a: AchievementState, b: AchievementState): AchievementState {
+  const counted: Record<string, string[]> = { ...a.counted };
+  for (const [metric, list] of Object.entries(b.counted ?? {})) counted[metric] = union(counted[metric], list).slice(-500);
+  const counters: Record<string, number> = { ...a.counters };
+  for (const [key, value] of Object.entries(b.counters)) counters[key] = Math.max(counters[key] ?? 0, value);
+  for (const [metric, list] of Object.entries(counted)) counters[metric] = Math.max(counters[metric] ?? 0, list.length);
+  const earned: Record<string, string> = { ...a.earned };
+  for (const [id, at] of Object.entries(b.earned)) if (!earned[id] || at < earned[id]) earned[id] = at;
+  return {
+    days: union(a.days, b.days).sort().slice(-KEEP_DAYS),
+    bestStreak: Math.max(a.bestStreak, b.bestStreak),
+    counters,
+    earned,
+    seen: union(a.seen, b.seen),
+    announced: union(a.announced, b.announced),
+    counted,
+    restDays: union(a.restDays, b.restDays).sort().slice(-KEEP_DAYS),
+    schoolYear: a.schoolYear !== undefined ? a.schoolYear : b.schoolYear,
+  };
+}
+
+/**
+ * Sends this phone's record and takes back the merged one. Without internet
+ * (or signed out) it just waits for the next change or the next opening.
+ */
+async function syncAchievements(uid: string) {
+  if (auth.currentUser?.uid !== uid) return;
+  const local = await load(uid);
+  let server: AchievementState;
+  try {
+    const result = await httpsCallable<{ state: AchievementState }, { state: AchievementState }>(functions, 'syncMyAchievements')({ state: local });
+    server = { ...EMPTY, ...result.data.state };
+  } catch {
+    synced.delete(uid);
+    return;
+  }
+  if (auth.currentUser?.uid !== uid) return;
+  await update(state => mergeStates(state, server), { sync: false });
+  // Something only this phone had (or a logro earned just now): send it back.
+  if (JSON.stringify(memory.get(uid)) !== JSON.stringify(mergeStates(server, server))) scheduleSync();
+}
+
+function scheduleSync() {
+  if (syncTimer) clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => {
+    syncTimer = null;
+    const uid = auth.currentUser?.uid;
+    if (uid) void syncAchievements(uid);
+  }, SYNC_DELAY_MS);
+}
+
 /** Changes the signed-in account's record, one change at a time. */
-function update(change: (state: AchievementState) => AchievementState) {
+function update(change: (state: AchievementState) => AchievementState, { sync = true } = {}) {
   const uid = auth.currentUser?.uid;
   if (!uid) return Promise.resolve();
   const run = queue.then(async () => {
-    const next = settle(change(await load(uid)));
+    const before = await load(uid);
+    const next = settle(change(before));
+    if (next === before) return;
     memory.set(uid, next);
+    if (sync) scheduleSync();
     listeners.forEach(listener => listener());
     await AsyncStorage.setItem(storageKey(uid), JSON.stringify(next)).catch(() => undefined);
   });
