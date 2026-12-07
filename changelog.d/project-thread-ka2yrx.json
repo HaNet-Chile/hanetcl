@@ -1,0 +1,16 @@
+{
+  "bump": "minor",
+  "title": "Un Feed con más personalidad",
+  "items": [
+    "El Feed tiene un diseño nuevo: cada publicación lleva la marca de su Espacio al lado y el texto se lee más fácil.",
+    "Los Espacios aparecen arriba como historias. Un anillo rosado te avisa cuál publicó algo nuevo desde tu última visita.",
+    "Al bajar por el Feed, los Espacios se quedan arriba en una cápsula para cambiar de uno a otro rápido.",
+    "Quien publica en un Espacio puede cambiar su imagen: mantén presionado su círculo.",
+    "Las fotos se muestran en mosaico. Toca dos veces una foto para reaccionar.",
+    "Las reacciones se abren como una burbuja y se animan al tocarlas."
+  ],
+  "highlights": [
+    "El Feed se renovó: Espacios como historias que te siguen al bajar.",
+    "Toca dos veces una foto del Feed para reaccionar."
+  ]
+}
