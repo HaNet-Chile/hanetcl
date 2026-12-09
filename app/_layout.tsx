@@ -283,7 +283,7 @@ export default function RootLayout() {
             <Stack.Screen name="anniversary/leads" options={sheetOptions('anniversary/leads')} />
             <Stack.Screen name="anniversary/score" options={sheetOptions('anniversary/score')} />
             <Stack.Screen name="achievements/index" options={{ headerShown: false }} />
-            <Stack.Screen name="achievements/detail" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />
+            <Stack.Screen name="achievements/detail" options={{ headerShown: false, presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
             <Stack.Screen name="tickets/index" options={{ headerShown: false }} />
             <Stack.Screen name="tickets/detail" options={sheetOptions('tickets/detail')} />
             <Stack.Screen name="tickets/validated" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />

@@ -1778,11 +1778,15 @@
       "storyShare": {
         "asiVaElMarcador": "Así va el marcador",
         "compartirHistoria": "Compartir historia",
+        "compartirImagen": "Compartir imagen",
         "eventoDelLiceoJornadalabels": "Evento de la institución · {{jornadaLabels}}",
         "guardarFondoDePantalla": "Guardar fondo de pantalla",
+        "historia916": "Historia 9:16",
+        "logroDesbloqueado": "Logro desbloqueado",
         "miraloEnLaAppHanet": "Míralo en la app HaNet",
         "noPudimosPrepararLaImagen": "No pudimos preparar la imagen. Inténtalo nuevamente.",
         "preparando": "Preparando…",
+        "publicacion34": "Publicación 3:4",
         "topLeft": "top left",
         "vistaPreviaDeLaHistoria": "Vista previa de la historia",
         "vistaPreviaDelFondoDe": "Vista previa del fondo de pantalla"
