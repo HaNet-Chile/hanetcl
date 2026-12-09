@@ -5,6 +5,7 @@ const { getFirestore, FieldValue, Timestamp } = require("firebase-admin/firestor
 const { alertAccount } = require("./security");
 const { courseCalendar } = require("./course-calendar");
 const { gradeBookOf, gradesOn } = require("./grades");
+const { schoolYearOf } = require("./institutions");
 
 // HaNet Familias (decided by muxp 2026-11-29, first test version): a view
 // for madres, padres and apoderados. Plan: https://claude.ai/artifact/4YG4ywYRTv1R3tJZaXUACN
@@ -182,10 +183,10 @@ async function unlink(getAdminApp, guardianUid, studentUid) {
 
 function chileParts(ms) {
   const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", {
-    timeZone: TIME_ZONE, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    timeZone: TIME_ZONE, weekday: "short", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
   }).formatToParts(new Date(ms)).map(part => [part.type, part.value]));
   const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(parts.weekday);
-  return { day, time: `${parts.hour}:${parts.minute}` };
+  return { day, time: `${parts.hour}:${parts.minute}`, date: `${parts.year}-${parts.month}-${parts.day}` };
 }
 
 function build(getAdminApp) {
@@ -500,7 +501,10 @@ function build(getAdminApp) {
     const hallBlocks = halls.docs
       .filter(doc => ["electivo", "dominio"].includes(doc.get("plan")))
       .flatMap(doc => (doc.get("blocks") || []).map(block => ({ ...block, subject: block.subject || doc.get("subject") })));
-    const blocks = [...(schedule?.data()?.blocks || []), ...hallBlocks]
+    // Outside the school year (when the institution set one) there are no classes.
+    const year = schoolYearOf(institution);
+    const inYear = !year || (today.date >= year.start && today.date <= year.end);
+    const blocks = [...(inYear ? schedule?.data()?.blocks || [] : []), ...(inYear ? hallBlocks : [])]
       .filter(block => block.day === today.day && block.kind !== "break")
       .map(block => ({ start: block.start, end: block.end, subject: String(block.subject || ""), room: block.room || "" }))
       .sort((a, b) => a.start.localeCompare(b.start));

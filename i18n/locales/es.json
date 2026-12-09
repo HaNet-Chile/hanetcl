@@ -1087,10 +1087,15 @@
         "feriado": "Feriado",
         "feriadoNacional": "Feriado nacional",
         "irrenunciable": "Irrenunciable",
+        "lasClasesEmpiezanElDay": "Las clases empiezan el {{day}}.",
+        "lasClasesTerminaronElDay": "Las clases terminaron el {{day}}.",
         "lasPruebasDeEstosDias": "Las pruebas de estos días pasan a la clase siguiente de su asignatura.",
         "lasPruebasDespuesDeLa": "Las pruebas después de la salida pasan a la clase siguiente de su asignatura.",
         "noHayClases": "No hay clases.",
-        "salidaALasEndsat": "Salida a las {{endsAt}}"
+        "salidaALasEndsat": "Salida a las {{endsAt}}",
+        "terminoElAnoEscolar": "Terminó el año escolar",
+        "todaviaNoEmpiezaElAno": "Todavía no empieza el año escolar",
+        "vacaciones": "Vacaciones"
       },
       "monthYearViews": {
         "abreElMes": "Abre el mes",

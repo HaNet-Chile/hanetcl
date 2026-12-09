@@ -10,7 +10,8 @@ import { capitalize, months, t, weekdays } from '@/i18n';
 // How a suspension of classes or an early dismissal shows in the Calendar:
 // a solid pink card on top of the day, and a pink line where classes end.
 // A national holiday is known ahead and asks nothing of anyone, so its card
-// is grey: the pink stays for what the school changed.
+// is grey: the pink stays for what the school changed. So is the time outside
+// the school year (kind "vacation"), when there are no classes at all.
 
 const WEEKDAYS = weekdays();
 const MONTHS = months();
@@ -37,8 +38,25 @@ export function changeDates(change: Pick<DayChange, 'from' | 'to'>) {
     : t('components.calendar.dayChangeBanner.delShortAlShort2', { short: short(change.from), short2: short(change.to) });
 }
 
+/** "Terminó el año escolar" or "Todavía no empieza el año escolar". */
+function vacationTitle(change: Pick<DayChange, 'edge'>) {
+  return change.edge === 'start'
+    ? t('components.calendar.dayChangeBanner.todaviaNoEmpiezaElAno')
+    : t('components.calendar.dayChangeBanner.terminoElAnoEscolar');
+}
+
+/** "Las clases terminaron el viernes 4 de diciembre." or "Las clases empiezan el lunes 1 de marzo." */
+function vacationNote(change: Pick<DayChange, 'edge' | 'edgeDate'>) {
+  if (!change.edgeDate) return t('components.calendar.dayChangeBanner.noHayClases');
+  const day = changeDayLabel(change.edgeDate);
+  return change.edge === 'start'
+    ? t('components.calendar.dayChangeBanner.lasClasesEmpiezanElDay', { day })
+    : t('components.calendar.dayChangeBanner.lasClasesTerminaronElDay', { day });
+}
+
 /** "Clases suspendidas", "Salida anticipada · 12:30" or "Feriado". */
-export function changeTitle(change: Pick<DayChange, 'kind' | 'endsAt'>) {
+export function changeTitle(change: Pick<DayChange, 'kind' | 'endsAt' | 'edge'>) {
+  if (change.kind === 'vacation') return vacationTitle(change);
   if (change.kind === 'holiday') return t('components.calendar.dayChangeBanner.feriado');
   return change.kind === 'suspended'
     ? t('components.calendar.dayChangeBanner.clasesSuspendidas')
@@ -54,6 +72,7 @@ export function changeScope(change: Pick<DayChange, 'scope' | 'courses'>) {
 export function DayChangeBanner({ change, canManage }: { change: DayChange; canManage: boolean }) {
   const router = useRouter();
   if (change.kind === 'holiday') return <HolidayBanner change={change} />;
+  if (change.kind === 'vacation') return <VacationBanner change={change} />;
   const meta = `${changeDates(change)} · ${changeScope(change)}`;
   return (
     <View accessibilityRole="summary" style={styles.banner}>
@@ -95,6 +114,17 @@ function HolidayBanner({ change }: { change: DayChange }) {
   );
 }
 
+/** Outside the school year: grey, and nothing to manage until the next year is set. */
+function VacationBanner({ change }: { change: DayChange }) {
+  return (
+    <View accessibilityRole="summary" style={[styles.banner, styles.holiday]}>
+      <ThemedText style={styles.meta} numberOfLines={1}>{t('components.calendar.dayChangeBanner.vacaciones')}</ThemedText>
+      <ThemedText style={styles.title}>{vacationTitle(change)}</ThemedText>
+      <ThemedText style={styles.note}>{vacationNote(change)}</ThemedText>
+    </View>
+  );
+}
+
 // The Horario names the holidays of the next two weeks, not the whole year.
 const HOLIDAY_AHEAD_DAYS = 14;
 
@@ -108,19 +138,24 @@ export function DayChangeList({ changes }: { changes: DayChange[] }) {
     .filter(change => change.to >= key && (change.kind !== 'holiday' || change.from <= aheadKey))
     .sort((a, b) => a.from.localeCompare(b.from));
   if (!coming.length) return null;
-  const onlyHolidays = coming.every(change => change.kind === 'holiday');
+  const quiet = (change: DayChange) => change.kind === 'holiday' || change.kind === 'vacation';
+  const onlyHolidays = coming.every(quiet);
   return (
     <View style={[styles.list, onlyHolidays && styles.listQuiet]}>
       {coming.map(change => (
         <View key={change.id} style={styles.row}>
-          <View style={[styles.rowDot, change.kind === 'holiday' && styles.rowDotQuiet]} />
+          <View style={[styles.rowDot, quiet(change) && styles.rowDotQuiet]} />
           <View style={styles.rowText}>
             <ThemedText style={styles.rowTitle}>
-              {change.kind === 'holiday'
+              {change.kind === 'vacation'
+                ? vacationTitle(change)
+                : change.kind === 'holiday'
                 ? `${changeDates(change)}: ${t('components.calendar.dayChangeBanner.feriado').toLocaleLowerCase('es')}`
                 : `${changeDates(change)}: ${changeTitle(change).toLocaleLowerCase('es')}`}
             </ThemedText>
-            {!!change.reason && <ThemedText style={styles.rowReason}>{change.reason}</ThemedText>}
+            {change.kind === 'vacation'
+              ? <ThemedText style={styles.rowReason}>{vacationNote(change)}</ThemedText>
+              : !!change.reason && <ThemedText style={styles.rowReason}>{change.reason}</ThemedText>}
           </View>
         </View>
       ))}
