@@ -1,6 +1,7 @@
 import * as ImagePicker from 'expo-image-picker';
 import { SaveFormat, manipulateAsync } from 'expo-image-manipulator';
 import { httpsCallable } from 'firebase/functions';
+import { noteAction } from './achievements';
 import { ref, uploadBytes } from 'firebase/storage';
 import { cached } from './cache';
 import { auth, functions, storage } from './firebase';
@@ -174,12 +175,14 @@ export async function deleteFeedPost(id: string) {
 
 export async function toggleFeedReaction(id: string, emoji: string) {
   const result = await httpsCallable<{ id: string; emoji: string }, FeedReaction>(functions, 'toggleFeedReaction')({ id, emoji });
+  if (result.data.mine) void noteAction('reactions', `post:${id}`);
   return result.data;
 }
 
 /** One anonymous vote; it cannot be changed afterwards. */
 export async function voteFeedPoll(id: string, option: string) {
   const result = await httpsCallable<{ id: string; option: string }, FeedPoll>(functions, 'voteFeedPoll')({ id, option });
+  void noteAction('pollVotes', id);
   return result.data;
 }
 

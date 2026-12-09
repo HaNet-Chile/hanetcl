@@ -1,9 +1,13 @@
+import { AchievementBadge, ENAMEL } from '@/components/achievements/achievement-badge';
 import { AllianceBadge, allianceColor, allianceOwnFills, mascotsOf } from '@/components/anniversary/anniversary-ui';
 import { GradientCard } from '@/components/anniversary/gradient-card';
 import { SpaceAvatar, OfficialSeal } from '@/components/feed/feed-ui';
 import { markdownToPlain } from '@/components/feed/feed-markdown';
 import { ThemedText } from '@/components/themed-text';
 import { HanetButton } from '@/components/ui/hanet-button';
+import { HanetChip } from '@/components/ui/hanet-chip';
+import type { Achievement } from '@/constants/achievements';
+import { earnedDate } from '@/services/achievements';
 import { AppColors, AppDisplay, AppRadii, AppSpacing } from '@/constants/design-tokens';
 import { JORNADA_LABELS, eventWhen } from '@/services/events-service';
 import type { HnEvent } from '@/services/events-service';
@@ -23,6 +27,8 @@ import { t } from '@/i18n';
 // 9:16 image ready for Instagram or WhatsApp stories. The sheet shows it
 // first; "Compartir" captures that same card (360×640 points, 1080×1920
 // pixels on a 3x phone) and opens the system's share sheet. Not on the web, where there is nothing to share it to.
+// A logro earned goes the same way, as a 9:16 story or a 3:4 post (the sheet
+// lets you pick).
 // The alianza's wallpaper goes the same way, as tall as a phone's screen,
 // to save it from the share sheet.
 
@@ -30,11 +36,16 @@ export type StoryItem =
   | { kind: 'event'; event: HnEvent }
   | { kind: 'post'; post: FeedPost }
   | { kind: 'anniversary'; anniversary: Anniversary }
-  | { kind: 'wallpaper'; alliance: Alliance; title: string };
+  | { kind: 'wallpaper'; alliance: Alliance; title: string }
+  | { kind: 'achievement'; achievement: Achievement; earnedAt: string };
+
+type Format = 'story' | 'post';
 
 const STORY_WIDTH = 360;
 const STORY_HEIGHT = 640;
 const WALLPAPER_HEIGHT = 780;
+/** 3:4, for a post. */
+const POST_HEIGHT = 480;
 const LOGO = require('@/assets/icons/auth/logo-mark.svg');
 
 export const storyShareAvailable = Platform.OS !== 'web';
@@ -177,6 +188,26 @@ function AnniversaryStory({ anniversary, onReady }: { anniversary: Anniversary; 
   );
 }
 
+function AchievementStory({ achievement, earnedAt, format, onReady }: { achievement: Achievement; earnedAt: string; format: Format; onReady: () => void }) {
+  useEffect(() => { onReady(); }, [onReady]);
+  const post = format === 'post';
+  return (
+    <>
+      <Glow colors={[ENAMEL[achievement.category], AppColors.surfaceRaised]} />
+      <Brand label={t('achievements.logros')} />
+      <View style={styles.achievementMiddle}>
+        <AchievementBadge achievement={achievement} earned size={post ? 168 : 228} />
+        <View style={styles.achievementCopy}>
+          <ThemedText maxFontSizeMultiplier={1} style={styles.kicker}>{t('components.share.storyShare.logroDesbloqueado')}</ThemedText>
+          <ThemedText maxFontSizeMultiplier={1} numberOfLines={2} style={[styles.achievementTitle, post && styles.achievementTitlePost]}>{achievement.title}</ThemedText>
+          <ThemedText maxFontSizeMultiplier={1} style={styles.eventPlace}>{t('achievements.elDate', { date: earnedDate(earnedAt) })}</ThemedText>
+        </View>
+      </View>
+      <ThemedText maxFontSizeMultiplier={1} style={[styles.footer, styles.achievementFooter]}>{t('components.share.storyShare.miraloEnLaAppHanet')}</ThemedText>
+    </>
+  );
+}
+
 /** The preview sheet; `item` null keeps it closed. */
 export function StoryShareSheet({ item, onClose }: { item: StoryItem | null; onClose: () => void }) {
   const { width, height } = useWindowDimensions();
@@ -187,15 +218,19 @@ export function StoryShareSheet({ item, onClose }: { item: StoryItem | null; onC
 
   // A new card starts over (the object itself is rebuilt on every render).
   const itemKey = item
-    ? `${item.kind}:${item.kind === 'event' ? item.event.id : item.kind === 'post' ? item.post.id : item.kind === 'wallpaper' ? item.alliance.id : item.anniversary.id}`
+    ? `${item.kind}:${item.kind === 'event' ? item.event.id : item.kind === 'post' ? item.post.id : item.kind === 'wallpaper' ? item.alliance.id : item.kind === 'achievement' ? item.achievement.id : item.anniversary.id}`
     : null;
   const wallpaper = item?.kind === 'wallpaper';
-  const cardHeight = wallpaper ? WALLPAPER_HEIGHT : STORY_HEIGHT;
+  const [format, setFormat] = useState<Format>('story');
+  const formats = item?.kind === 'achievement';
+  const postFormat = formats && format === 'post';
+  const cardHeight = wallpaper ? WALLPAPER_HEIGHT : postFormat ? POST_HEIGHT : STORY_HEIGHT;
   const [shownKey, setShownKey] = useState(itemKey);
   if (shownKey !== itemKey) {
     setShownKey(itemKey);
     setReady(false);
     setError(null);
+    setFormat('story');
   }
 
   useEffect(() => {
@@ -206,7 +241,7 @@ export function StoryShareSheet({ item, onClose }: { item: StoryItem | null; onC
   }, [itemKey]);
 
   const markReady = React.useCallback(() => setReady(true), []);
-  const scale = Math.min(1, (width - AppSpacing.xl * 2) / STORY_WIDTH, (height - 220) / cardHeight);
+  const scale = Math.min(1, (width - AppSpacing.xl * 2) / STORY_WIDTH, (height - (formats ? 280 : 220)) / cardHeight);
 
   const share = async () => {
     if (!card.current || busy) return;
@@ -215,7 +250,7 @@ export function StoryShareSheet({ item, onClose }: { item: StoryItem | null; onC
     try {
       const uri = await captureRef(card, { format: 'png', quality: 1, result: 'tmpfile' });
       if (!(await Sharing.isAvailableAsync())) throw new Error('unavailable');
-      await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: wallpaper ? t('components.share.storyShare.guardarFondoDePantalla') : t('components.share.storyShare.compartirHistoria') });
+      await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: wallpaper ? t('components.share.storyShare.guardarFondoDePantalla') : postFormat ? t('components.share.storyShare.compartirImagen') : t('components.share.storyShare.compartirHistoria') });
       onClose();
     } catch {
       setError(t('components.share.storyShare.noPudimosPrepararLaImagen'));
@@ -233,7 +268,7 @@ export function StoryShareSheet({ item, onClose }: { item: StoryItem | null; onC
               <View
                 ref={card}
                 collapsable={false}
-                style={[styles.story, wallpaper && styles.wallpaper]}
+                style={[styles.story, wallpaper && styles.wallpaper, postFormat && styles.postFormat]}
                 accessible
                 accessibilityLabel={wallpaper ? t('components.share.storyShare.vistaPreviaDelFondoDe') : t('components.share.storyShare.vistaPreviaDeLaHistoria')}
               >
@@ -243,9 +278,17 @@ export function StoryShareSheet({ item, onClose }: { item: StoryItem | null; onC
                     ? <PostStory post={item.post} onReady={markReady} />
                     : item.kind === 'wallpaper'
                       ? <WallpaperStory alliance={item.alliance} title={item.title} onReady={markReady} />
-                      : <AnniversaryStory anniversary={item.anniversary} onReady={markReady} />}
+                      : item.kind === 'achievement'
+                        ? <AchievementStory achievement={item.achievement} earnedAt={item.earnedAt} format={format} onReady={markReady} />
+                        : <AnniversaryStory anniversary={item.anniversary} onReady={markReady} />}
               </View>
             </View>
+          </View>
+        )}
+        {formats && (
+          <View style={styles.formats} accessibilityRole="radiogroup">
+            <HanetChip label={t('components.share.storyShare.historia916')} selected={format === 'story'} accessibilityRole="radio" disabled={busy} onPress={() => setFormat('story')} />
+            <HanetChip label={t('components.share.storyShare.publicacion34')} selected={format === 'post'} accessibilityRole="radio" disabled={busy} onPress={() => setFormat('post')} />
           </View>
         )}
         {!!error && <ThemedText accessibilityLiveRegion="assertive" style={styles.error}>{error}</ThemedText>}
@@ -282,6 +325,37 @@ const styles = StyleSheet.create({
   wallpaper: {
     height: WALLPAPER_HEIGHT,
     borderRadius: 0,
+  },
+  postFormat: {
+    height: POST_HEIGHT,
+    paddingTop: 28,
+    paddingBottom: 26,
+  },
+  achievementMiddle: {
+    alignItems: 'center',
+    gap: AppSpacing.lg,
+  },
+  achievementCopy: {
+    alignItems: 'center',
+    gap: AppSpacing.xs,
+  },
+  achievementTitle: {
+    ...AppDisplay.title,
+    fontSize: 34,
+    lineHeight: 38,
+    textAlign: 'center',
+    color: AppColors.textPrimary,
+  },
+  achievementTitlePost: {
+    fontSize: 28,
+    lineHeight: 32,
+  },
+  achievementFooter: {
+    alignSelf: 'center',
+  },
+  formats: {
+    flexDirection: 'row',
+    gap: AppSpacing.sm,
   },
   wallpaperLight: {
     ...StyleSheet.absoluteFill,

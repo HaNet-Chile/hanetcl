@@ -1,6 +1,7 @@
 import * as ImagePicker from 'expo-image-picker';
 import { SaveFormat, manipulateAsync } from 'expo-image-manipulator';
 import { httpsCallable } from 'firebase/functions';
+import { noteAction } from './achievements';
 import { ref, uploadBytes } from 'firebase/storage';
 import { cached, peekCached } from './cache';
 import { auth, functions, storage } from './firebase';
@@ -141,11 +142,13 @@ export async function deleteEvent(id: string) {
 
 export async function toggleEventSignup(id: string) {
   const result = await httpsCallable<{ id: string }, { signedUp: boolean; signupCount: number }>(functions, 'toggleEventSignup')({ id });
+  if (result.data.signedUp) void noteAction('eventSignups', id);
   return result.data;
 }
 
 export async function toggleEventReaction(id: string, emoji: string) {
   const result = await httpsCallable<{ id: string; emoji: string }, { emoji: string; count: number; mine: boolean }>(functions, 'toggleEventReaction')({ id, emoji });
+  if (result.data.mine) void noteAction('reactions', `event:${id}`);
   return result.data;
 }
 

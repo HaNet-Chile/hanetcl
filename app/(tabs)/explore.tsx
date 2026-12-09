@@ -19,7 +19,7 @@ import { homeAnniversary, useAnniversaryState } from '@/services/anniversary-ser
 import type { AnniversaryState } from '@/services/anniversary-service';
 import { allianceColor } from '@/components/anniversary/anniversary-ui';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -30,6 +30,7 @@ import { useDocumentScroll } from '@/hooks/use-document-scroll';
 import { useMyTickets } from '@/hooks/use-my-tickets';
 import { ProfileTickets } from '@/components/tickets/profile-tickets';
 import { ScreenshotGuard } from '@/components/system/screenshot-guard';
+import { noteFirst, unseenAchievements, useAchievements } from '@/services/achievements';
 
 const ICONS = {
   logo: require('@/assets/icons/auth/logo-mark.svg'),
@@ -81,6 +82,9 @@ export default function ProfileScreen() {
     : null;
   // Entradas: the section shows only with tickets for an event still ahead.
   const { tickets } = useMyTickets();
+  // Logros: the button counts the ones not looked at yet.
+  const achievements = useAchievements();
+  const newAchievements = achievements ? unseenAchievements(achievements).length : 0;
   // The HN-QR's value changes every 30 seconds while it is on screen.
   const [qrValue, setQrValue] = useState<string | null>(null);
 
@@ -179,8 +183,9 @@ export default function ProfileScreen() {
   // The QR and the portrait trade places with a short fade, never a hard cut.
   const swap = reducedMotion ? undefined : FadeIn.duration(150);
 
-  const shareProfile = async () => {
-    await Share.share({ message: t('explore.soyNameValueEnHanet', { name, value: handle ? ` (${handle})` : '' }) });
+  const toggleQr = () => {
+    if (!showQr) void noteFirst('hnqr');
+    setShowQr(value => !value);
   };
 
   const finishJoining = async () => {
@@ -261,9 +266,9 @@ export default function ProfileScreen() {
           main={(
             <>
               <View style={styles.actionPanel}>
-                <ProfileAction label={t('common.compartir')} icon="share-outline" onPress={shareProfile} />
+                <ProfileAction label={t('explore.logros')} icon="medal-outline" badge={newAchievements} onPress={() => router.push('/achievements')} />
                 <ProfileAction label={t('common.editar')} icon="pencil-outline" onPress={() => router.push('/edit-profile')} />
-                <ProfileAction label={t('explore.miHnQr')} icon="qr-code-outline" selected={showQr} onPress={() => setShowQr(value => !value)} />
+                <ProfileAction label={t('explore.miHnQr')} icon="qr-code-outline" selected={showQr} onPress={toggleQr} />
               </View>
 
               {current.linked ? (
@@ -303,14 +308,14 @@ export default function ProfileScreen() {
   );
 }
 
-function ProfileAction({ label, icon, selected = false, soon = false, onPress }: { label: string; icon: keyof typeof Ionicons.glyphMap; selected?: boolean; soon?: boolean; onPress?: () => void }) {
+function ProfileAction({ label, icon, selected = false, soon = false, badge = 0, onPress }: { label: string; icon: keyof typeof Ionicons.glyphMap; selected?: boolean; soon?: boolean; badge?: number; onPress?: () => void }) {
   // Real glass with its own color; a "Pronto" one stays solid (it is faded, and faded glass comes back blank).
   const nativeGlass = useNativeGlassPiece();
   const glass = !soon && nativeGlass.native;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={soon ? t('explore.labelProximamente', { label }) : label}
+      accessibilityLabel={soon ? t('explore.labelProximamente', { label }) : badge ? t('explore.labelCountNuevos', { label, count: badge }) : label}
       accessibilityState={{ selected, disabled: soon }}
       disabled={soon}
       onPress={onPress}
@@ -320,6 +325,11 @@ function ProfileAction({ label, icon, selected = false, soon = false, onPress }:
       <Ionicons name={icon} size={24} color={selected ? AppColors.controlOnActive : AppColors.textPrimary} />
       <ThemedText style={[styles.profileActionText, selected && styles.profileActionTextSelected]}>{label}</ThemedText>
       {soon && <ThemedText style={styles.profileActionSoonText}>{t('explore.pronto')}</ThemedText>}
+      {badge > 0 && (
+        <View style={styles.profileActionBadge}>
+          <ThemedText style={styles.profileActionBadgeText}>{badge > 9 ? '9+' : badge}</ThemedText>
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -363,6 +373,8 @@ const styles = StyleSheet.create({
   profileActionSoon: { opacity: 0.5 },
   profileActionText: { color: AppColors.textPrimary, fontFamily: 'DMSans_500Medium', fontSize: 14, lineHeight: 18, textAlign: 'center' },
   profileActionTextSelected: { color: AppColors.controlOnActive, fontFamily: 'DMSans_700Bold' },
+  profileActionBadge: { position: 'absolute', top: 10, right: 10, minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: AppRadii.pill, backgroundColor: AppColors.accent, alignItems: 'center', justifyContent: 'center' },
+  profileActionBadgeText: { color: AppColors.textOnDark, fontFamily: 'DMSans_700Bold', fontSize: 12, lineHeight: 15 },
   profileActionSoonText: { color: AppColors.textPrimary, fontFamily: 'DMSans_500Medium', fontSize: 11, lineHeight: 14, marginTop: -6 },
 
   linkCard: { minHeight: 88, paddingHorizontal: AppSpacing.lg, flexDirection: 'row', alignItems: 'center', gap: AppSpacing.md, backgroundColor: AppColors.surface, borderRadius: AppRadii.xl, borderCurve: 'continuous' },

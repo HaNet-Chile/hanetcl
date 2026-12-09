@@ -103,6 +103,9 @@ Object.assign(exports, require("./link").build(getAdminApp));
 // HaNet Familias: guardians linked by a code the student makes.
 Object.assign(exports, require("./family").build(getAdminApp));
 
+// Logros: each HaNet ID's record, kept here so it survives changing phone.
+Object.assign(exports, require("./achievements").build(getAdminApp));
+
 // Creates a pending identity-link request. Approval is intentionally separate
 // so knowing a RUT is never enough to claim an academic identity.
 exports.requestIdentityLink = onCall({ institutionGate: false }, async (request) => {
