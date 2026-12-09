@@ -1,4 +1,5 @@
 import { ThemedText } from '@/components/themed-text';
+import { GlassBox } from '@/components/ui/liquid-glass';
 import { CustomIcon } from '@/components/ui/custom-icon';
 import { AppColors, AppPressed, AppRadii, AppSpacing } from '@/constants/design-tokens';
 import { eventSoon, eventWhen, formatClp } from '@/services/events-service';
@@ -119,9 +120,9 @@ export function FeaturedEventCard({ event, now, width, onPress }: { event: HnEve
           <ThemedText numberOfLines={2} style={[styles.featuredTitle, titleSize(event.title)]}>{event.title}</ThemedText>
           {!!event.perk && <ThemedText numberOfLines={1} style={styles.featuredPerk}>{event.perk}</ThemedText>}
         </View>
-        <View style={styles.featuredArrow}>
+        <GlassBox radius={20} color={AppColors.accent} style={styles.featuredArrow}>
           <Image source={HNE_ICONS.arrowUpRight} style={styles.icon24} contentFit="contain" tintColor={AppColors.textOnLight} />
-        </View>
+        </GlassBox>
       </View>
       <View style={styles.featuredBottom}>
         {!!price && <ThemedText style={styles.featuredSmall}>{price}</ThemedText>}

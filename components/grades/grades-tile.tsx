@@ -1,4 +1,5 @@
 import { Stripes } from '@/components/ui/stripes';
+import { GlassBackdrop, useNativeGlassPiece } from '@/components/ui/liquid-glass';
 import { ThemedText } from '@/components/themed-text';
 import { AppColors, AppPressed, AppTileLift, AppType } from '@/constants/design-tokens';
 import { useRole, useSession } from '@/services/auth-service';
@@ -70,13 +71,15 @@ export function GradesTile({ style }: { style?: StyleProp<ViewStyle> }) {
  * (0 hides the striped badge). Sistema HaNet UI shows it with sample counts.
  */
 export function GradesTileView({ count, onPress, style }: { count: number; onPress: () => void; style?: StyleProp<ViewStyle> }) {
+  const nativeGlass = useNativeGlassPiece();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={count === 0 ? t('classhall.evaluation.notas') : t('components.grades.gradesTile.notasTienesCountNotasNuevas', { count })}
       onPress={onPress}
-      style={({ pressed }) => [styles.tile, style, pressed && AppPressed]}
+      style={({ pressed }) => [styles.tile, style, nativeGlass.clear, pressed && (nativeGlass.pressed ?? AppPressed)]}
     >
+      <GlassBackdrop radius={24} color={AppColors.tile} />
       <GradesIcon />
       <View style={styles.text}>
         <ThemedText style={styles.title}>{t('classhall.evaluation.notas')}</ThemedText>
@@ -102,6 +105,7 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     borderCurve: 'continuous',
     ...AppTileLift,
+    overflow: 'hidden',
     backgroundColor: AppColors.tile,
     flexDirection: 'row',
     alignItems: 'center',

@@ -3278,6 +3278,7 @@
     "agregarHanetATuInicio": "Agregar HaNet a tu inicio",
     "aLasMorninglabelElClima": "A las {{morningLabel}}: el clima, tus pruebas y tu primera clase",
     "anunciosTareasYRevisiones": "Anuncios, tareas y entregas revisadas",
+    "apariencia": "Apariencia",
     "avisosDeEntregas": "Avisos de entregas",
     "avisosDePruebas": "Avisos de pruebas",
     "avisosDeTuLiceo": "Avisos de tu liceo",
@@ -3302,6 +3303,7 @@
     "lasNotificacionesEstanBloqueadasEn": "Las notificaciones están bloqueadas en este navegador. Desbloquéalas en los ajustes del sitio.",
     "loMasImportanteDeCada": "Lo más importante de cada versión nueva, la primera vez que la abres. Solo en este dispositivo.",
     "loQueEnvianLaAdministracion": "Lo que envían la administración y el CEE",
+    "losTilesDelInicioY": "Los tiles del Inicio y los botones principales usan el vidrio de iOS, con sus mismos colores. Apagado, se ven sólidos como en el resto de HaNet. Solo en este teléfono.",
     "n24Y4HorasAntesSolo": "24 y 4 horas antes, solo en este teléfono",
     "noPudimosCambiarElIcono": "No pudimos cambiar el ícono. Inténtalo nuevamente.",
     "noPudimosCargarTusAjustes": "No pudimos cargar tus ajustes. Revisa tu conexión.",
@@ -3328,7 +3330,8 @@
     "tuFamiliaEnHanet": "Tu familia en HaNet",
     "unaFraseDistintaCadaDia": "Una frase distinta cada día. Apagado, solo la información.",
     "valeSoloEnEsteTelefono": "Vale solo en este teléfono.",
-    "version": "Versión"
+    "version": "Versión",
+    "vidrioDeIos": "Vidrio de iOS"
   },
   "share": {
     "agregarUnaTablaDeEspecificaciones": "Agregar una tabla de especificaciones",

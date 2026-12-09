@@ -1,4 +1,5 @@
 import { AppColors, AppRadii } from '@/constants/design-tokens';
+import { GlassBackdrop, useNativeGlassPiece } from '@/components/ui/liquid-glass';
 import React from 'react';
 import { Pressable, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
@@ -15,6 +16,7 @@ type HanetButtonProps = {
 
 export function HanetButton({ label, onPress, variant = 'primary', icon, disabled = false, accessibilityHint, style }: HanetButtonProps) {
   const [focused, setFocused] = React.useState(false);
+  const nativeGlass = useNativeGlassPiece();
 
   return (
     <Pressable
@@ -30,11 +32,13 @@ export function HanetButton({ label, onPress, variant = 'primary', icon, disable
         styles.base,
         styles[variant],
         focused && styles.focused,
-        pressed && !disabled && styles.pressed,
+        nativeGlass.clear,
+        pressed && !disabled && (nativeGlass.pressed ?? styles.pressed),
         disabled && styles.disabled,
         style,
       ]}
     >
+      <GlassBackdrop radius={AppRadii.pill} color={FILL[variant]} />
       <View style={styles.content}>
         {icon}
         <ThemedText style={[styles.label, variant === 'surface' && styles.surfaceLabel]}>{label}</ThemedText>
@@ -42,6 +46,8 @@ export function HanetButton({ label, onPress, variant = 'primary', icon, disable
     </Pressable>
   );
 }
+
+const FILL = { accent: AppColors.accent, primary: AppColors.primary, surface: AppColors.surfaceMuted } as const;
 
 const styles = StyleSheet.create({
   base: { minHeight: 50, borderRadius: AppRadii.pill, paddingHorizontal: 24, paddingVertical: 14, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },

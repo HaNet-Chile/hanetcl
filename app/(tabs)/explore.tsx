@@ -1,4 +1,5 @@
 import { AppColors, AppRadii, AppSpacing, AppTileLift, AppTouch } from '@/constants/design-tokens';
+import { GlassBackdrop, useNativeGlassPiece } from '@/components/ui/liquid-glass';
 import { tabBarScrollProps } from '@/services/tab-bar-minimize';
 import { ThemedText } from '@/components/themed-text';
 import { HanetButton } from '@/components/ui/hanet-button';
@@ -308,6 +309,9 @@ export default function ProfileScreen() {
 }
 
 function ProfileAction({ label, icon, selected = false, soon = false, badge = 0, onPress }: { label: string; icon: keyof typeof Ionicons.glyphMap; selected?: boolean; soon?: boolean; badge?: number; onPress?: () => void }) {
+  // Real glass with its own color; a "Pronto" one stays solid (it is faded, and faded glass comes back blank).
+  const nativeGlass = useNativeGlassPiece();
+  const glass = !soon && nativeGlass.native;
   return (
     <Pressable
       accessibilityRole="button"
@@ -315,8 +319,9 @@ function ProfileAction({ label, icon, selected = false, soon = false, badge = 0,
       accessibilityState={{ selected, disabled: soon }}
       disabled={soon}
       onPress={onPress}
-      style={({ pressed }) => [styles.profileAction, selected && styles.profileActionSelected, soon && styles.profileActionSoon, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.profileAction, selected && styles.profileActionSelected, soon && styles.profileActionSoon, glass && nativeGlass.clear, pressed && ((glass && nativeGlass.pressed) || styles.pressed)]}
     >
+      {glass && <GlassBackdrop radius={AppRadii.lg} color={selected ? AppColors.controlActive : AppColors.primary} />}
       <Ionicons name={icon} size={24} color={selected ? AppColors.controlOnActive : AppColors.textPrimary} />
       <ThemedText style={[styles.profileActionText, selected && styles.profileActionTextSelected]}>{label}</ThemedText>
       {soon && <ThemedText style={styles.profileActionSoonText}>{t('explore.pronto')}</ThemedText>}
