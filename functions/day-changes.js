@@ -29,6 +29,11 @@ const { holidayChanges } = require("./holidays");
 //
 // Chile's national holidays (holidays.js) come as changes too, with kind
 // "holiday", for every course: they are not stored here and nobody takes them back.
+//
+// So does the time outside the institution's school year
+// (institutions/{id}.schoolYear), with kind "vacation" (schoolYearChanges):
+// after it ends and before it starts there are no classes, for every course,
+// until the administration sets the next year.
 
 const COLLECTION = "dayChanges";
 const ORGANIZER_ROLES = ["Admin", "HNT"];
@@ -143,15 +148,16 @@ function appliesTo(change, courseId) {
   return change.scope === "school" || (Array.isArray(change.courses) && change.courses.includes(courseId));
 }
 
-/** A day with no classes at all: a suspension or a holiday. */
+/** A day with no classes at all: a suspension, a holiday or outside the school year. */
 function isDayOff(change) {
-  return change?.kind === "suspended" || change?.kind === "holiday";
+  return change?.kind === "suspended" || change?.kind === "holiday" || change?.kind === "vacation";
 }
 
-/** The change a course has on a date: a holiday, then a suspension, then the earliest early dismissal. */
+/** The change a course has on a date: outside the school year, a holiday, a suspension, then the earliest early dismissal. */
 function changeOn(changes, courseId, date) {
   const found = (changes || []).filter(change => change.from <= date && date <= change.to && appliesTo(change, courseId));
-  return found.find(change => change.kind === "holiday")
+  return found.find(change => change.kind === "vacation")
+    || found.find(change => change.kind === "holiday")
     || found.find(change => change.kind === "suspended")
     || found.filter(change => change.kind === "early").sort((a, b) => minutesOf(a.endsAt) - minutesOf(b.endsAt))[0]
     || null;
@@ -180,6 +186,7 @@ function changeOut(change) {
     courses: change.scope === "courses" ? change.courses : [],
     reason: change.reason || "",
     ...(change.kind === "holiday" ? { irrenunciable: !!change.irrenunciable } : {}),
+    ...(change.kind === "vacation" ? { edge: change.edge, edgeDate: change.edgeDate } : {}),
     byName: change.byName || "",
     at: change.at || null,
   };
@@ -195,6 +202,27 @@ async function loadChanges(getAdminApp, institutionId) {
 function changesForCourse(changes, courseId, now = Date.now()) {
   const since = addDays(todayInChile(now), -1);
   return changes.filter(change => change.to >= since && (!courseId || appliesTo(change, courseId))).map(changeOut);
+}
+
+// Has no end: it lasts until the administration sets the next school year.
+const NO_END = "9999-12-31";
+
+/**
+ * The time outside the school year ({ start, end } from schoolYearOf, or
+ * null), as day changes with kind "vacation" for every course: before it
+ * starts (from yesterday on) and after it ends. `edge` says which side and
+ * `edgeDate` the first or last day of classes.
+ */
+function schoolYearChanges(year, now = Date.now()) {
+  if (!year?.start || !year?.end) return [];
+  const since = addDays(todayInChile(now), -1);
+  const base = { kind: "vacation", endsAt: null, scope: "school", courses: [], byName: "", at: null };
+  const out = [];
+  if (year.start > since) {
+    out.push({ ...base, id: "ano-escolar-antes", from: since, to: addDays(year.start, -1), reason: "Todavía no empieza el año escolar", edge: "start", edgeDate: year.start });
+  }
+  out.push({ ...base, id: "ano-escolar-fin", from: addDays(year.end, 1), to: NO_END, reason: "Terminó el año escolar", edge: "end", edgeDate: year.end });
+  return out;
 }
 
 // ---------------------------------------------------------------------------
@@ -585,6 +613,7 @@ module.exports = {
   build,
   loadChanges,
   changesForCourse,
+  schoolYearChanges,
   changeOn,
   isLost,
   minutesOf,

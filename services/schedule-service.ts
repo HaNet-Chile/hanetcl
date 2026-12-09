@@ -24,14 +24,14 @@ export type ScheduleBlock = {
 };
 
 /**
- * A suspension of classes, an early dismissal or a national holiday
- * (functions/day-changes.js, functions/holidays.js), on top of the weekly
- * timetable for some dates. Dates are Chile's, "YYYY-MM-DD". A holiday's
- * `reason` is its name ("Glorias Navales").
+ * A suspension of classes, an early dismissal, a national holiday or the time
+ * outside the school year (functions/day-changes.js, functions/holidays.js),
+ * on top of the weekly timetable for some dates. Dates are Chile's,
+ * "YYYY-MM-DD". A holiday's `reason` is its name ("Glorias Navales").
  */
 export type DayChange = {
   id: string;
-  kind: 'suspended' | 'early' | 'holiday';
+  kind: 'suspended' | 'early' | 'holiday' | 'vacation';
   from: string;
   to: string;
   /** "12:30", for an early dismissal. */
@@ -41,6 +41,9 @@ export type DayChange = {
   reason: string;
   /** Holidays: one of the five by law (Ley 19.973). */
   irrenunciable?: boolean;
+  /** Outside the school year: before it starts or after it ends, and its first or last day. */
+  edge?: 'start' | 'end';
+  edgeDate?: string;
   byName: string;
   at: number | null;
 };
@@ -117,16 +120,22 @@ export function dateKey(date: Date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
-/** A day with no classes at all: a suspension or a holiday. */
+/** A day with no classes at all: a suspension, a holiday or outside the school year. */
 export function isDayOff(change: DayChange | null | undefined) {
-  return change?.kind === 'suspended' || change?.kind === 'holiday';
+  return change?.kind === 'suspended' || change?.kind === 'holiday' || change?.kind === 'vacation';
 }
 
-/** The change a date has: a holiday, then a suspension, then the earliest early dismissal. */
+/** A day off that nobody at the school set (a holiday, outside the school year): shown in grey. */
+export function isQuietDayOff(change: DayChange | null | undefined) {
+  return change?.kind === 'holiday' || change?.kind === 'vacation';
+}
+
+/** The change a date has: outside the school year, a holiday, a suspension, then the earliest early dismissal. */
 export function changeOn(changes: DayChange[] | null | undefined, date: Date) {
   const key = dateKey(date);
   const found = (changes ?? []).filter(change => change.from <= key && key <= change.to);
-  return found.find(change => change.kind === 'holiday')
+  return found.find(change => change.kind === 'vacation')
+    ?? found.find(change => change.kind === 'holiday')
     ?? found.find(change => change.kind === 'suspended')
     ?? found.filter(change => change.kind === 'early' && change.endsAt).sort((a, b) => minutesOf(a.endsAt!) - minutesOf(b.endsAt!))[0]
     ?? null;

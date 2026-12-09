@@ -38,7 +38,7 @@ import { useContentWidth } from '@/hooks/use-desktop-layout';
 import { WIDE_PAGE, useWide } from '@/components/ui/wide-page';
 import { sameSubject, subjectName } from '@/constants/subjects';
 import { useCached } from '@/services/cache';
-import { blockFate, blocksOn, changeOn, classesOn, dateKey, getCourseSchedule, isBreak, minutesOf, myWeek, scheduleDay } from '@/services/schedule-service';
+import { blockFate, blocksOn, changeOn, classesOn, dateKey, getCourseSchedule, isBreak, isQuietDayOff, minutesOf, myWeek, scheduleDay } from '@/services/schedule-service';
 import type { CourseSchedule, DayChange, ScheduleBlock } from '@/services/schedule-service';
 import { DayChangeBanner, DismissalLine, changeDayLabel } from '@/components/calendar/day-change-banner';
 import { db } from '@/services/firebase';
@@ -512,7 +512,7 @@ export default function CalendarScreen() {
       <Pressable
         key={index}
         accessibilityRole="button"
-        accessibilityLabel={`${day.dayName} ${day.date}${isToday ? t('common.hoy') : ''}${hasEvents ? t('calendar.conEventos') : ''}${dayChange ? (dayChange.kind === 'holiday' ? t('calendar.feriadoReason', { reason: dayChange.reason }) : dayChange.kind === 'suspended' ? t('calendar.sinClases') : t('calendar.salidaALasEndsat', { endsAt: dayChange.endsAt })) : ''}`}
+        accessibilityLabel={`${day.dayName} ${day.date}${isToday ? t('common.hoy') : ''}${hasEvents ? t('calendar.conEventos') : ''}${dayChange ? (dayChange.kind === 'holiday' ? t('calendar.feriadoReason', { reason: dayChange.reason }) : dayChange.kind === 'suspended' || dayChange.kind === 'vacation' ? t('calendar.sinClases') : t('calendar.salidaALasEndsat', { endsAt: dayChange.endsAt })) : ''}`}
         accessibilityState={{ selected: isSelected }}
         style={({ pressed }) => [styles.dayChip, overGlass && styles.dayChipClear, isToday && styles.dayChipToday, isSelected && styles.dayChipSelected, pressed && styles.pressed]}
         onLayout={event => recordChipFrame(index, { x: event.nativeEvent.layout.x, width: event.nativeEvent.layout.width })}
@@ -520,7 +520,7 @@ export default function CalendarScreen() {
       >
         <ThemedText style={[styles.dayName, isSelected && styles.dayNameSelected]}>{day.dayName}</ThemedText>
         <ThemedText style={[styles.dayNumber, isSelected && styles.dayNumberSelected]}>{day.date}</ThemedText>
-        <View style={[styles.eventDot, dayChange ? [styles.changeDot, dayChange.kind === 'holiday' && (isSelected ? styles.holidayDotSelected : styles.holidayDot)] : !hasEvents && styles.eventDotNone]} />
+        <View style={[styles.eventDot, dayChange ? [styles.changeDot, isQuietDayOff(dayChange) && (isSelected ? styles.holidayDotSelected : styles.holidayDot)] : !hasEvents && styles.eventDotNone]} />
       </Pressable>
     );
   };
@@ -859,8 +859,10 @@ function dayItems(events: CalendarEvent[], blocks: ScheduleBlock[]): TimelineIte
   ].sort((a, b) => a.minute - b.minute || (a.kind === 'event' ? -1 : 1));
 }
 
-function DailyTimeline({ isAdmin, events, blocks, change, canManageChanges, refreshing, onRefresh, lastUpdated }: { isAdmin: boolean; events: CalendarEvent[]; blocks: ScheduleBlock[]; change: DayChange | null; canManageChanges: boolean; refreshing: boolean; onRefresh: () => void; lastUpdated: Date | null }) {
+function DailyTimeline({ isAdmin, events, blocks: weekBlocks, change, canManageChanges, refreshing, onRefresh, lastUpdated }: { isAdmin: boolean; events: CalendarEvent[]; blocks: ScheduleBlock[]; change: DayChange | null; canManageChanges: boolean; refreshing: boolean; onRefresh: () => void; lastUpdated: Date | null }) {
   const top = useFrostedInset();
+  // Outside the school year the week's classes do not exist, not even crossed out.
+  const blocks = change?.kind === 'vacation' ? [] : weekBlocks;
   if (events.length === 0 && blocks.length === 0 && !change) {
     return (
       <ScrollView {...tabBarScrollProps}
@@ -1377,7 +1379,7 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
   },
-  // A holiday is grey: the pink dot is for what the school changed.
+  // A holiday (or outside the school year) is grey: the pink dot is for what the school changed.
   holidayDot: {
     backgroundColor: AppColors.textSecondary,
   },

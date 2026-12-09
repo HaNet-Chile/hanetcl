@@ -7,7 +7,7 @@ import type { DayChange } from './schedule-service';
 // hours move by themselves to the next class of the same subject.
 
 export type DayChangeInput = {
-  kind: Exclude<DayChange['kind'], 'holiday'>;
+  kind: Exclude<DayChange['kind'], 'holiday' | 'vacation'>;
   from: string;
   to: string;
   endsAt: string | null;

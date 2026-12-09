@@ -3,7 +3,7 @@ const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { getFirestore, FieldValue, Timestamp } = require("firebase-admin/firestore");
 const { sendPush } = require("./classhall-notify");
 const { subjectKey } = require("./subjects");
-const { loadChanges, changesForCourse, changeOn, addDays, chileParts, minutesOf: changeMinutes } = require("./day-changes");
+const { loadChanges, changesForCourse, schoolYearChanges, changeOn, addDays, chileParts, minutesOf: changeMinutes } = require("./day-changes");
 const { holidayChanges } = require("./holidays");
 const { weatherFor } = require("./weather");
 const { loadPhrases, ondaMessage } = require("./morning-onda");
@@ -258,11 +258,14 @@ function build(getAdminApp) {
         : null,
     ]);
     const data = doc?.data();
-    // The institution's changes and Chile's national holidays, from yesterday on.
-    const [stored, holidays] = await Promise.all([
+    // The institution's changes and Chile's national holidays, from yesterday on,
+    // and its school year: outside it there are no classes.
+    const [stored, holidays, institutionDoc] = await Promise.all([
       loadChanges(getAdminApp, profile.institutionId),
       holidayChanges(getAdminApp, addDays(chileParts(Date.now()).date, -1)).catch(() => []),
+      identityDb(getAdminApp).collection("institutions").doc(profile.institutionId).get(),
     ]);
+    const offYear = schoolYearChanges(schoolYearOf(institutionDoc.data()));
     const changes = [...stored, ...holidays];
     const hallsDb = classhallDb(getAdminApp).collection("halls");
     const [halls, courseHalls] = await Promise.all([
@@ -286,7 +289,7 @@ function build(getAdminApp) {
       hallBlocks: halls ? halls.docs.filter(hall => HALL_PLANS.includes(hall.data().plan)).flatMap(hallBlocksOut) : [],
       updatedAt: data?.updatedAt?.toMillis?.() ?? null,
       // Suspensions, early dismissals and holidays of this course that have not ended.
-      changes: courseId ? changesForCourse(changes, courseId) : [],
+      changes: courseId ? [...changesForCourse(changes, courseId), ...offYear] : [],
       canChangeDays: ["Admin", "HNT"].includes(profile.role),
       canEdit: !!courseId && canEdit(profile, courseId),
       courses: roster ? [...new Set(roster.docs.map(item => item.data().curso).filter(validCourse))].sort((a, b) => a.localeCompare(b, "es")) : [],
