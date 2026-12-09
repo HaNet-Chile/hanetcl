@@ -1,0 +1,10 @@
+{
+  "bump": "patch",
+  "title": "",
+  "items": [
+    "En Android y en la web, la selección de los días del Calendar vuelve a seguir tu dedo al deslizar entre días."
+  ],
+  "highlights": [
+    "La selección del Calendar sigue tu dedo al deslizar, también en Android y la web."
+  ]
+}
