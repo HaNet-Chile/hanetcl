@@ -32,7 +32,6 @@ import { t } from '@/i18n';
 import { DesktopHome } from '@/components/home/desktop-home';
 import { HomeOrganizeToday, useOrganizeToday } from '@/components/organize/organize-entry';
 import { useSideNav } from '@/hooks/use-desktop-layout';
-import { useDocumentScroll } from '@/hooks/use-document-scroll';
 import { PushPermissionDialog } from '@/components/notifications/push-permission-dialog';
 import { UpdateDialog, useUpdatePromptPending } from '@/components/system/update-prompt';
 import { WhatsNewDialog } from '@/components/system/whats-new-dialog';
@@ -243,7 +242,6 @@ export default function HomeScreen() {
   const desktop = useSideNav().width > 0 && !!user;
   // On a phone's browser the page scrolls, so its bars shrink (not while the
   // notifications are open: they scroll on their own).
-  const homeScroll = useDocumentScroll(gateOpen && !panelOpen);
 
   // "Hoy organizas": the event whose door is open, for who runs it.
   const organizeToday = useOrganizeToday();
@@ -269,7 +267,6 @@ export default function HomeScreen() {
       >
         <GestureDetector gesture={homePull.gesture}>
           <Animated.ScrollView
-            ref={homeScroll}
             contentContainerStyle={[styles.scrollContent, !linked && styles.scrollEnd, desktop && styles.scrollContentWide]}
             showsVerticalScrollIndicator={false}
             onScroll={homePull.onScroll}

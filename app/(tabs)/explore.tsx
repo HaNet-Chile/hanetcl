@@ -26,7 +26,6 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { FrostedScreen, withTopInset } from '@/components/ui/frosted-screen';
 import { WideColumns, useWide, widePageStyle } from '@/components/ui/wide-page';
 import { months, t } from '@/i18n';
-import { useDocumentScroll } from '@/hooks/use-document-scroll';
 import { useMyTickets } from '@/hooks/use-my-tickets';
 import { ProfileTickets } from '@/components/tickets/profile-tickets';
 import { ScreenshotGuard } from '@/components/system/screenshot-guard';
@@ -56,7 +55,6 @@ function initialsOf(name: string) {
 
 export default function ProfileScreen() {
   // On a phone's browser the page scrolls with it, so the browser's bars shrink.
-  const pageScroll = useDocumentScroll();
   const insets = useSafeAreaInsets();
   // Beside the side navigation (wide web window): two columns.
   const wide = useWide();
@@ -189,7 +187,7 @@ export default function ProfileScreen() {
 
   return (
     <FrostedScreen style={styles.screen}>
-      <ScrollView {...tabBarScrollProps} ref={pageScroll} contentContainerStyle={withTopInset([styles.page, widePageStyle(wide)], insets.top)} showsVerticalScrollIndicator={false}>
+      <ScrollView {...tabBarScrollProps} contentContainerStyle={withTopInset([styles.page, widePageStyle(wide)], insets.top)} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <View style={styles.brand} accessible accessibilityRole="header" accessibilityLabel="HaNet ID">
             <Image source={ICONS.logo} style={styles.brandMark} contentFit="contain" />

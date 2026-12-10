@@ -32,7 +32,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FrostedScreen, withTopInset } from '@/components/ui/frosted-screen';
 import { WideColumns, useWide, widePageStyle } from '@/components/ui/wide-page';
 import { t } from '@/i18n';
-import { useDocumentScroll } from '@/hooks/use-document-scroll';
 import { InstallGuideDialog } from '@/components/web/install-guide';
 import { installGuideKind, isInstalled } from '@/services/web-install';
 
@@ -40,7 +39,6 @@ const CONTACT = 'muxp@muxp.art';
 
 export default function SettingsScreen() {
   // On a phone's browser the page scrolls with it, so the browser's bars shrink.
-  const pageScroll = useDocumentScroll();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const pieceGlass = usePieceGlass();
@@ -246,7 +244,7 @@ export default function SettingsScreen() {
 
   return (
     <FrostedScreen style={styles.screen}>
-      <ScrollView {...tabBarScrollProps} ref={pageScroll} contentContainerStyle={withTopInset([styles.page, widePageStyle(wide)], insets.top)} showsVerticalScrollIndicator={false}>
+      <ScrollView {...tabBarScrollProps} contentContainerStyle={withTopInset([styles.page, widePageStyle(wide)], insets.top)} showsVerticalScrollIndicator={false}>
         <ThemedText accessibilityRole="header" style={[styles.title, wide && styles.titleWide]}>{t('common.configuraciones')}</ThemedText>
 
         <WideColumns

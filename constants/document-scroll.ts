@@ -1,9 +1,10 @@
-// The page-scroll mode of the phone web (hooks/use-document-scroll.ts):
-// the class the root HTML gets while a screen lends its list's scroll to the
-// page, the empty block that gives the page its height, and their CSS (in
-// app/+html.tsx). Apart so the root HTML doesn't import the app.
+// How the root HTML holds the app on the web: the empty block that keeps the
+// page a little taller than the window and their CSS (in app/+html.tsx).
+// Every screen scrolls inside its own list, like the Feed: lending a list's
+// scroll to the page (so phone browsers would shrink their bars) made the
+// finger stick and lose momentum, and was removed on 2026-12-10. Apart so the
+// root HTML doesn't import the app.
 
-export const DOCUMENT_SCROLL_CLASS = 'hn-document-scroll';
 export const DOCUMENT_SCROLL_SPACER = 'hn-document-spacer';
 
 export const DOCUMENT_SCROLL_CSS = [
@@ -23,8 +24,7 @@ export const DOCUMENT_SCROLL_CSS = [
   // than the window: on an iPhone's home screen the window only reached the
   // bottom on screens whose page was taller (Inicio, Perfil and
   // Configuraciones, which lend it their long lists). Elsewhere the app ended
-  // a band short and the tab bar sat higher. A screen lending its scroll sets
-  // its own height over this one.
+  // a band short and the tab bar sat higher.
   // (Only on touch screens: on a computer the extra pixel would show a scroll bar.)
   `#${DOCUMENT_SCROLL_SPACER}{width:1px;pointer-events:none;}`,
   `@media (pointer:coarse){#${DOCUMENT_SCROLL_SPACER}{height:calc(100vh + 1px);}}`,
