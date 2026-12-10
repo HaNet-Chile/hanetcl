@@ -1,7 +1,7 @@
 import { ThemedText } from '@/components/themed-text';
 import { AppColors, AppRadii, AppSpacing } from '@/constants/design-tokens';
-import React, { createContext, useContext } from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { createContext, useContext, useEffect, useRef } from 'react';
+import { StyleSheet, View, type ViewInstance } from 'react-native';
 
 // The pieces of Sistema HaNet UI (app/ui-showcase.tsx, Panel HNT): each
 // component goes in a Section with what it is for, and a Note under a test
@@ -9,19 +9,25 @@ import { StyleSheet, View } from 'react-native';
 // this, with sample data, so its texts don't go through t() (the i18n script
 // skips app/ui-showcase.tsx and components/showcase/).
 
+/**
+ * Each Section tells the screen it exists (title and view), so the group can
+ * list its sections on top and jump straight to one.
+ */
+export type SectionEntry = { title: string; ref: React.RefObject<ViewInstance | null> };
+export const SectionIndexContext = createContext<(entry: SectionEntry) => () => void>(() => () => {});
+
 export function Section({ title, description, source, children }: { title: string; description: string; source?: string; children: React.ReactNode }) {
+  const ref = useRef<ViewInstance>(null);
+  const register = useContext(SectionIndexContext);
+  useEffect(() => register({ title, ref }), [register, title]);
   return (
-    <View style={styles.section}>
+    <View ref={ref} style={styles.section}>
       <ThemedText accessibilityRole="header" style={styles.sectionTitle}>{title}</ThemedText>
       <ThemedText style={styles.sectionDescription}>{description}</ThemedText>
       {children}
       {!!source && <ThemedText style={styles.source} selectable>{source}</ThemedText>}
     </View>
   );
-}
-
-export function GroupTitle({ children }: { children: string }) {
-  return <ThemedText accessibilityRole="header" style={styles.groupTitle}>{children}</ThemedText>;
 }
 
 /** A line under a test button: what happened, or why it cannot run here. */
@@ -52,7 +58,6 @@ export const showcaseStyles = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
-  groupTitle: { marginBottom: -AppSpacing.md, color: AppColors.accent, fontFamily: 'DMSans_700Bold', fontSize: 13, lineHeight: 18, letterSpacing: 0.4, textTransform: 'uppercase' },
   section: { gap: AppSpacing.md },
   sectionTitle: { color: AppColors.textPrimary, fontFamily: 'DMSans_700Bold', fontSize: 20, lineHeight: 26, letterSpacing: -0.4 },
   sectionDescription: { color: AppColors.textSecondary, fontFamily: 'DMSans_400Regular', fontSize: 14, lineHeight: 20 },

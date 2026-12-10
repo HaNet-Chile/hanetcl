@@ -1,6 +1,6 @@
 # HaNet UI
 
-El catálogo de componentes de la app: qué hay, dónde vive y cuándo usar cada uno. Los componentes reales, con datos de ejemplo, se ven en **Sistema HaNet UI** (Panel HNT → Sistema HaNet UI, `app/ui-showcase.tsx`), con un índice de grupos arriba. El diseño fuente vive en Figma (archivo `16jIXkcIKhFJPnM38A7qUF`).
+El catálogo de componentes de la app: qué hay, dónde vive y cuándo usar cada uno. Los componentes reales, con datos de ejemplo, se ven en **Sistema HaNet UI** (Panel HNT → Sistema HaNet UI, `app/ui-showcase.tsx`), un grupo a la vez: la barra de grupos (Fundamentos y Módulos) queda fija arriba, cada grupo lista sus secciones para saltar a una y termina con Anterior/Siguiente. Una `Section` nueva aparece sola en ese índice; un grupo nuevo se suma a `CATEGORIES` y `GROUP_INFO` de `app/ui-showcase.tsx`. El diseño fuente vive en Figma (archivo `16jIXkcIKhFJPnM38A7qUF`).
 
 **Regla:** un componente compartido nuevo entra a este catálogo y a Sistema HaNet UI en el mismo PR. Si algo se repite en dos pantallas o más, se vuelve componente antes de copiarlo una tercera vez.
 

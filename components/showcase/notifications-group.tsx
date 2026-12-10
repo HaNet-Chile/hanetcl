@@ -2,7 +2,7 @@ import { HomeNotificationsPreview } from '@/components/notifications/home-notifi
 import { NotificationRow } from '@/components/notifications/notification-row';
 import { PullHint } from '@/components/notifications/pull-hint';
 import { PushPermissionPrompt } from '@/components/notifications/push-permission-dialog';
-import { GroupTitle, Note, Section, Stage } from '@/components/showcase/showcase-ui';
+import { Note, Section, Stage } from '@/components/showcase/showcase-ui';
 import { HanetButton } from '@/components/ui/hanet-button';
 import { AppColors, AppRadii, AppSpacing } from '@/constants/design-tokens';
 import { SPRING_SMOOTH, rubberband } from '@/constants/motion';
@@ -109,7 +109,6 @@ export function NotificationsGroup() {
 
   return (
     <>
-      <GroupTitle>Notificaciones</GroupTitle>
 
       <Section
         title="Notificación"

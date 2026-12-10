@@ -1,7 +1,7 @@
 import { ScratchCard } from '@/components/classhall/scratch-card';
 import { GradesLocked } from '@/components/grades/grades-lock';
 import { GradesTileView } from '@/components/grades/grades-tile';
-import { GroupTitle, Note, Section, Stage, showcaseStyles } from '@/components/showcase/showcase-ui';
+import { Note, Section, Stage, showcaseStyles } from '@/components/showcase/showcase-ui';
 import { ThemedText } from '@/components/themed-text';
 import { HanetButton } from '@/components/ui/hanet-button';
 import { HanetChip } from '@/components/ui/hanet-chip';
@@ -26,7 +26,6 @@ export function GradesGroup({ onScratching }: { onScratching: (active: boolean) 
 
   return (
     <>
-      <GroupTitle>Notas</GroupTitle>
 
       <Section
         title="Rayas de HaNet"

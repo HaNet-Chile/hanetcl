@@ -1,6 +1,6 @@
 import { GradientCard } from '@/components/anniversary/gradient-card';
 import { WideHallCard } from '@/components/classhall/hall-grid';
-import { GroupTitle, Note, Section, Stage, showcaseStyles } from '@/components/showcase/showcase-ui';
+import { Note, Section, Stage, showcaseStyles } from '@/components/showcase/showcase-ui';
 import { ThemedText } from '@/components/themed-text';
 import { HanetButton } from '@/components/ui/hanet-button';
 import { HanetChip } from '@/components/ui/hanet-chip';
@@ -46,7 +46,6 @@ export function WebGroup() {
 
   return (
     <>
-      <GroupTitle>Web</GroupTitle>
 
       <Section
         title="Agregar a inicio"
@@ -102,9 +101,14 @@ export function WebGroup() {
         <Note>{layout.wide ? (layout.columns ? 'Ventana ancha: columnas lado a lado.' : 'Ventana ancha pero angosta: las columnas se apilan y la grilla queda en 2.') : 'En el teléfono: todo apilado. Ábrelo en app.hanet.muxp.art desde el computador para ver las columnas.'}</Note>
         <Note>Cada pantalla y su vista de escritorio están en constants/desktop-screens.ts; npm run desktop:check revisa que estén todas.</Note>
       </Section>
+    </>
+  );
+}
 
-      <GroupTitle>Aniversario</GroupTitle>
-
+/** Aniversario: its own group, apart from the web pieces. */
+export function AnniversaryGroup() {
+  return (
+    <>
       <Section
         title="Tarjeta que ondea"
         description="Los colores de las alianzas se mueven como una bandera, solo en las tarjetas de puntos y resultados. Se detiene fuera de pantalla y con “Reducir movimiento”; sin Skia queda un degradado quieto."

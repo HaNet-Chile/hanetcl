@@ -1,5 +1,5 @@
 import { DayChangeBanner, DayChangeList, DismissalLine } from '@/components/calendar/day-change-banner';
-import { GroupTitle, Section, Stage } from '@/components/showcase/showcase-ui';
+import { Section, Stage } from '@/components/showcase/showcase-ui';
 import { ThemedText } from '@/components/themed-text';
 import { AreaIcon, KnowledgeIcon } from '@/components/tools/area-icon';
 import { VerbAnswerField, VerbTag, VerbTimeBar } from '@/components/tools/verb-ui';
@@ -47,7 +47,6 @@ export function CalendarGroup() {
   const [sample] = useState(changes);
   return (
     <>
-      <GroupTitle>Calendar</GroupTitle>
 
       <Section
         title="Día sin clases, salida anticipada, feriado o fin del año escolar"
@@ -83,7 +82,6 @@ export function CalendarGroup() {
 export function ToolsGroup() {
   return (
     <>
-      <GroupTitle>Herramientas</GroupTitle>
 
       <Section
         title="Íconos de áreas"
