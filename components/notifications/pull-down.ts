@@ -7,7 +7,6 @@ import { useAnimatedScrollHandler, useSharedValue, withSpring } from 'react-nati
 import type { SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { SPRING_SMOOTH, rubberband } from '@/constants/motion';
-import { pageScrolls } from '@/hooks/use-document-scroll';
 
 // Pulling a list past one of its ends, like turning on Instagram's vanish
 // mode: one firm tap of the haptics when it crosses `threshold` ("armed"), a
@@ -20,9 +19,8 @@ import { pageScrolls } from '@/hooks/use-document-scroll';
 // Android lists stop at their ends, so a pan running alongside the list's
 // own scroll measures the pull instead (`pull`, which the screen applies as
 // a translation, `translates`). Phone browsers do the same with the finger's
-// touches (their lists don't report a bounce, and on the phone layout the
-// page scrolls instead, see hooks/use-document-scroll.ts); a mouse still
-// opens it with the buttons.
+// touches (their lists don't report a bounce); a mouse still opens it with
+// the buttons.
 
 export type PullEdge = 'start' | 'end';
 
@@ -61,8 +59,10 @@ export function usePullDown({ edge, threshold, enabled, onTrigger }: Options): P
   const pull = useSharedValue(0);
   const armed = useSharedValue(false);
   const dragging = useSharedValue(false);
-  // How far the list is from the edge being pulled (0 = at it).
-  const fromEdge = useSharedValue(0);
+  // How far the list is from the edge being pulled (0 = at it). A browser
+  // reports nothing until the list first scrolls, so there the bottom starts
+  // out of reach: a first drag up from the top scrolls instead of pulling.
+  const fromEdge = useSharedValue(WEB && edge === 'end' ? Number.MAX_SAFE_INTEGER : 0);
   // Android: where the finger was when the list reached the edge.
   const baseline = useSharedValue<number | null>(null);
   const sign = edge === 'start' ? 1 : -1;
@@ -140,12 +140,7 @@ export function usePullDown({ edge, threshold, enabled, onTrigger }: Options): P
         if (!vertical) return;
       }
       // Still scrolling toward the edge: the pull starts once it is there.
-      // (When the page scrolls for the list, the page tells where it is.)
-      const gap = pageScrolls()
-        ? edge === 'start'
-          ? window.scrollY
-          : document.documentElement.scrollHeight - window.innerHeight - window.scrollY
-        : fromEdge.get();
+      const gap = fromEdge.get();
       if (gap > 0.5) {
         at = null;
         if (pull.get() > 0) pull.set(0);

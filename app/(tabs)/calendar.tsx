@@ -78,6 +78,9 @@ const ZOOM_IN = zoomFrames(0.94, 1.06);
 // With reduced motion every change is a short cross-fade instead.
 const CROSSFADE = { enter: FadeIn.duration(150), exit: FadeOut.duration(150) };
 const LEVEL: Record<CalendarView, number> = { day: 0, week: 1, month: 2, year: 3, schedule: -1 };
+// On the web a gesture blocks the browser's own scroll under it unless told
+// otherwise: the finger still scrolls the week, month and year up and down.
+const SWIPE_TOUCH = 'pan-y';
 
 const isSameDay = (a: Date, b: Date) =>
   a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
@@ -742,7 +745,7 @@ export default function CalendarScreen() {
             />
           </View>
         ) : view === 'week' ? (
-          <GestureDetector gesture={levelSwipe}>
+          <GestureDetector gesture={levelSwipe} touchAction={SWIPE_TOUCH}>
           <Animated.View style={[styles.pagerView, swipeStyle]}>
           <Animated.View key={`week-${weekKey}`} entering={weekEntering} style={styles.pagerView}>
             <WeekView
@@ -758,7 +761,7 @@ export default function CalendarScreen() {
           </Animated.View>
           </GestureDetector>
         ) : view === 'month' ? (
-          <GestureDetector gesture={levelSwipe}>
+          <GestureDetector gesture={levelSwipe} touchAction={SWIPE_TOUCH}>
           <Animated.View style={[styles.pagerView, swipeStyle]}>
           <Animated.View key={`month-${visibleMonth.toISOString()}`} entering={monthEntering} style={styles.pagerView}>
             <MonthView
@@ -773,7 +776,7 @@ export default function CalendarScreen() {
           </Animated.View>
           </GestureDetector>
         ) : view === 'year' ? (
-          <GestureDetector gesture={levelSwipe}>
+          <GestureDetector gesture={levelSwipe} touchAction={SWIPE_TOUCH}>
           <Animated.View style={[styles.pagerView, swipeStyle]}>
           <Animated.View key={`year-${visibleMonth.getFullYear()}`} entering={monthEntering} style={styles.pagerView}>
             <YearView

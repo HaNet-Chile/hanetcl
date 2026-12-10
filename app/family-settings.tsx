@@ -7,7 +7,6 @@ import { MessageCard } from '@/components/ui/message-card';
 import { PageHeader } from '@/components/ui/page-header';
 import { useWide, widePageStyle } from '@/components/ui/wide-page';
 import { AppColors, AppRadii, AppRowPressed, AppSpacing, AppType } from '@/constants/design-tokens';
-import { useDocumentScroll } from '@/hooks/use-document-scroll';
 import { t } from '@/i18n';
 import { describeAuthError } from '@/services/auth-service';
 import {
@@ -86,7 +85,6 @@ function SeeCards() {
 }
 
 export default function FamilySettingsScreen() {
-  const pageScroll = useDocumentScroll();
   const insets = useSafeAreaInsets();
   const wide = useWide();
 
@@ -209,7 +207,7 @@ export default function FamilySettingsScreen() {
 
   return (
     <FrostedScreen style={styles.screen}>
-      <ScrollView ref={pageScroll} contentContainerStyle={withTopInset([styles.page, widePageStyle(wide, 'reading')], insets.top)} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={withTopInset([styles.page, widePageStyle(wide, 'reading')], insets.top)} showsVerticalScrollIndicator={false}>
         {empty ? (
           <View style={styles.hero}>
             <View style={styles.heroIcon}><Ionicons name="people" size={32} color={AppColors.accent} /></View>

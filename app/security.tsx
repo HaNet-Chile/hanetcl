@@ -10,7 +10,6 @@ import { MessageCard } from '@/components/ui/message-card';
 import { PageHeader } from '@/components/ui/page-header';
 import { useWide, widePageStyle } from '@/components/ui/wide-page';
 import { AppColors, AppSpacing, AppType } from '@/constants/design-tokens';
-import { useDocumentScroll } from '@/hooks/use-document-scroll';
 import { t } from '@/i18n';
 import { describeAuthError, resetPassword, useSession } from '@/services/auth-service';
 import { useCached } from '@/services/cache';
@@ -25,7 +24,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 // The alerts land here and in the notifications section; tapping one opens this.
 
 export default function SecurityScreen() {
-  const pageScroll = useDocumentScroll();
   const insets = useSafeAreaInsets();
   const wide = useWide();
   const { user, signOut } = useSession();
@@ -90,7 +88,7 @@ export default function SecurityScreen() {
 
   return (
     <FrostedScreen style={styles.screen}>
-      <ScrollView {...tabBarScrollProps} ref={pageScroll} contentContainerStyle={withTopInset([styles.page, widePageStyle(wide, 'reading')], insets.top)} showsVerticalScrollIndicator={false}>
+      <ScrollView {...tabBarScrollProps} contentContainerStyle={withTopInset([styles.page, widePageStyle(wide, 'reading')], insets.top)} showsVerticalScrollIndicator={false}>
         <PageHeader
           eyebrow={t('common.configuraciones')}
           title={t('security.seguridad')}
