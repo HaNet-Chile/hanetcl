@@ -1,6 +1,18 @@
 {
   "releases": [
     {
+      "version": "0.21.7-beta",
+      "date": "2026-12-09",
+      "title": "",
+      "items": [
+        "Tu institución ahora puede corregir tu curso, tus datos de la nómina y los vínculos de familia desde el panel.",
+        "Si cambias de curso, HaNet te avisa y tu Calendar pasa al curso nuevo."
+      ],
+      "highlights": [
+        "Si cambias de curso, HaNet te avisa y tu Calendar pasa al curso nuevo."
+      ]
+    },
+    {
       "version": "0.21.6-beta",
       "date": "2026-12-09",
       "title": "",
