@@ -229,6 +229,34 @@ export default function CalendarScreen() {
     placeIndicator(selectedRef.current, true);
   };
 
+  // The web ScrollView only reports onScroll (react-native-web never fires
+  // onScrollBeginDrag or onMomentumScrollEnd), so the pages' drag starts with
+  // the first scroll and ends once they rest on a page.
+  const webScrollEnd = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (webScrollEnd.current) clearTimeout(webScrollEnd.current);
+  }, []);
+  const settleWebPages = (x: number, force: boolean) => {
+    webScrollEnd.current = null;
+    const page = Math.round(x / width);
+    // A finger resting mid-swipe is not the end of it: wait a little more.
+    if (!force && Math.abs(x - page * width) > 2) {
+      webScrollEnd.current = setTimeout(() => settleWebPages(x, true), 400);
+      return;
+    }
+    handlePageSelected(page);
+    if (page > 0 && page < 8) selectedRef.current = page - 1;
+    stopDragging();
+  };
+  const onWebPagesScroll = (x: number) => {
+    if (!width) return;
+    if (!draggingRef.current) startDragging();
+    const page = x / width;
+    trackPages(Math.floor(page), page - Math.floor(page));
+    if (webScrollEnd.current) clearTimeout(webScrollEnd.current);
+    webScrollEnd.current = setTimeout(() => settleWebPages(x, false), 120);
+  };
+
   // iCal events
   const [allEvents, setAllEvents] = useState<CalendarEvent[]>([]);
   const [loading, setLoading] = useState(true);
@@ -514,7 +542,7 @@ export default function CalendarScreen() {
         accessibilityRole="button"
         accessibilityLabel={`${day.dayName} ${day.date}${isToday ? t('common.hoy') : ''}${hasEvents ? t('calendar.conEventos') : ''}${dayChange ? (dayChange.kind === 'holiday' ? t('calendar.feriadoReason', { reason: dayChange.reason }) : dayChange.kind === 'suspended' || dayChange.kind === 'vacation' ? t('calendar.sinClases') : t('calendar.salidaALasEndsat', { endsAt: dayChange.endsAt })) : ''}`}
         accessibilityState={{ selected: isSelected }}
-        style={({ pressed }) => [styles.dayChip, overGlass && styles.dayChipClear, isToday && styles.dayChipToday, isSelected && styles.dayChipSelected, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.dayChip, overGlass ? styles.dayChipClear : styles.dayChipOverTrack, isToday && styles.dayChipToday, isSelected && styles.dayChipSelected, pressed && styles.pressed]}
         onLayout={event => recordChipFrame(index, { x: event.nativeEvent.layout.x, width: event.nativeEvent.layout.width })}
         onPress={() => handleDaySelect(index)}
       >
@@ -667,7 +695,15 @@ export default function CalendarScreen() {
         </GlassContainer>
       </View>
       ) : (
+      // Solid track (Android, web, older iPhones): the chips' grey stays put
+      // under the pill, so the pill is seen gliding over every day while the
+      // pages are dragged instead of hiding under the next chip.
       <Animated.View entering={reduceMotion ? undefined : FadeIn.duration(180)} exiting={reduceMotion ? undefined : FadeOut.duration(120)} style={styles.daySelectorWrap}>
+      <View pointerEvents="none" style={[styles.daySelector, styles.dayTrack]}>
+        {weekDays.map((day, index) => (
+          <View key={index} style={[styles.dayChip, styles.dayChipSlot]} />
+        ))}
+      </View>
       <Animated.View pointerEvents="none" style={[styles.dayIndicator, indicatorStyle]} />
       <Animated.View key={weekKey} entering={weekEntering} style={styles.daySelector}>
         {weekDays.map((day, index) => renderDayChip(day, index, false))}
@@ -762,16 +798,7 @@ export default function CalendarScreen() {
                 showsHorizontalScrollIndicator={false}
                 style={styles.pagerView}
                 scrollEventThrottle={16}
-                onScrollBeginDrag={startDragging}
-                onScroll={(e) => {
-                  if (!draggingRef.current) return;
-                  const page = e.nativeEvent.contentOffset.x / width;
-                  trackPages(Math.floor(page), page - Math.floor(page));
-                }}
-                onMomentumScrollEnd={(e) => {
-                  handlePageSelected(Math.round(e.nativeEvent.contentOffset.x / width));
-                  stopDragging();
-                }}
+                onScroll={(e) => onWebPagesScroll(e.nativeEvent.contentOffset.x)}
               >
                 {pageDates.map((date, page) => (
                   <View key={`${weekKey}-${page}`} style={[styles.page, { width }]}>
@@ -1233,6 +1260,17 @@ const styles = StyleSheet.create({
   },
   // The sliding indicator draws the selected fill.
   dayChipSelected: {
+    backgroundColor: 'transparent',
+  },
+  // Off glass the chips' grey is a track of slots under the pill; the chips
+  // over it carry only the labels.
+  dayTrack: {
+    ...StyleSheet.absoluteFill,
+  },
+  dayChipSlot: {
+    minHeight: 0,
+  },
+  dayChipOverTrack: {
     backgroundColor: 'transparent',
   },
   // Glass draws its own material: no fill under it. The glass chips are a
