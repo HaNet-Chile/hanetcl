@@ -45,6 +45,9 @@ Object.assign(exports, require("./institution-delete").build(getAdminApp));
 // People of an institution: roles and unlinking, for the HNT panel.
 Object.assign(exports, require("./members").build(getAdminApp));
 
+// Deleting a HaNet ID for good, from the web panel (HNT).
+Object.assign(exports, require("./account-delete").build(getAdminApp));
+
 // ClassHall: Halls per subject and course, and joining them by code.
 Object.assign(exports, require("./classhall").build(getAdminApp));
 

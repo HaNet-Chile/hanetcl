@@ -1,7 +1,8 @@
 const { onCall, HttpsError } = require("./regions");
 const { getFirestore } = require("firebase-admin/firestore");
 const { sendPush } = require("./classhall-notify");
-const { KINDS, loadPhrases, ondaMessage } = require("./morning-onda");
+const { KINDS, DEFAULT_PHRASES, loadPhrases, ondaMessage } = require("./morning-onda");
+const { FieldValue } = require("firebase-admin/firestore");
 const { morningMessage } = require("./schedule");
 
 // Sistema HaNet UI: an HNT sends themself the summary of the day of one kind,
@@ -26,6 +27,25 @@ function sample(kind) {
   const tasks = kind === "entrega" ? ["Informe de Química"] : [];
   const dayName = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"][weekday];
   return { weather, day: { weekday, dayName, evaluations, tasks, first: { start: "08:00", subject: "Lenguaje" }, next: null } };
+}
+
+const MAX_PHRASES = 40;
+const MAX_PHRASE = 120;
+
+function requireHnt(request) {
+  if (!request.auth) throw new HttpsError("unauthenticated", "Debes iniciar sesión.");
+  if (request.auth.token.role !== "HNT") throw new HttpsError("permission-denied", "Esta acción es solo para el equipo HaNet.");
+  return request.auth;
+}
+
+function phrasesRef(getAdminApp) {
+  return getFirestore(getAdminApp(), "hn-enrollmentdata").collection("config").doc("morningPhrases");
+}
+
+function cleanList(value) {
+  return Array.isArray(value)
+    ? value.filter(item => typeof item === "string").map(item => item.trim().replace(/\s+/g, " ")).filter(Boolean).slice(0, MAX_PHRASES)
+    : [];
 }
 
 function build(getAdminApp) {
@@ -57,7 +77,41 @@ function build(getAdminApp) {
     const tickets = await sendPush(getAdminApp, devices, message, { evenWhenClosed: true });
     return { sent: tickets.filter(ticket => ticket?.status === "ok").length, title: message.title, body: message.body };
   });
-  return { adminSendTestMorning };
+
+  // The phrases of the summary "con onda", from the web panel instead of the
+  // Firestore console (config/morningPhrases). A kind saved empty goes back to
+  // the phrases in morning-onda.js.
+  const getMorningPhrases = onCall({ invoker: "public" }, async (request) => {
+    requireHnt(request);
+    const stored = (await phrasesRef(getAdminApp).get()).data() || {};
+    return {
+      kinds: KINDS.map(kind => ({
+        kind,
+        phrases: cleanList(stored[kind]),
+        defaults: DEFAULT_PHRASES[kind],
+      })),
+    };
+  });
+
+  const setMorningPhrases = onCall({ invoker: "public" }, async (request) => {
+    const auth = requireHnt(request);
+    const kind = String(request.data?.kind || "");
+    if (!KINDS.includes(kind)) throw new HttpsError("invalid-argument", "Ese tipo de día no existe.");
+    const raw = Array.isArray(request.data?.phrases) ? request.data.phrases : [];
+    if (raw.length > MAX_PHRASES) throw new HttpsError("invalid-argument", `Hasta ${MAX_PHRASES} frases por tipo de día.`);
+    if (raw.some(item => typeof item === "string" && item.trim().length > MAX_PHRASE)) {
+      throw new HttpsError("invalid-argument", `Cada frase puede tener hasta ${MAX_PHRASE} caracteres.`);
+    }
+    const phrases = cleanList(raw);
+    await phrasesRef(getAdminApp).set({
+      [kind]: phrases.length ? phrases : FieldValue.delete(),
+      updatedAt: FieldValue.serverTimestamp(),
+      updatedBy: auth.uid,
+    }, { merge: true });
+    return { kind, phrases, defaults: DEFAULT_PHRASES[kind] };
+  });
+
+  return { adminSendTestMorning, getMorningPhrases, setMorningPhrases };
 }
 
 module.exports = { build };

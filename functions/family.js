@@ -6,6 +6,7 @@ const { alertAccount } = require("./security");
 const { courseCalendar } = require("./course-calendar");
 const { gradeBookOf, gradesOn } = require("./grades");
 const { schoolYearOf } = require("./institutions");
+const { requireStaff } = require("./staff");
 
 // HaNet Familias (decided by muxp 2026-11-29, first test version): a view
 // for madres, padres and apoderados. Plan: https://claude.ai/artifact/4YG4ywYRTv1R3tJZaXUACN
@@ -558,7 +559,74 @@ function build(getAdminApp) {
     return { ok: true };
   });
 
+  // ─── The institution (web panel) ─────────────────────────────────────────
+
+  // Who is the guardian of whom in an institution: HNT, or its Admin from the
+  // panel. Names, relation and state only; never what the guardian saw.
+  const adminListGuardians = onCall({ invoker: "public" }, async (request) => {
+    const requested = typeof request.data?.institutionId === "string" ? request.data.institutionId : "";
+    const staff = await requireStaff(getAdminApp, request, ["Admin"], requested || null);
+    const institutionId = requested || staff.institutionId;
+    if (!institutionId) throw new HttpsError("invalid-argument", "Falta la institución.");
+    const db = identityDb(getAdminApp);
+    const guardians = (await db.collection("guardianships").where("institutionId", "==", institutionId).limit(2000).get()).docs;
+    const studentUids = [...new Set(guardians.flatMap(doc => Object.keys(doc.data().students || {})))];
+    const students = new Map();
+    for (let start = 0; start < studentUids.length; start += 300) {
+      const refs = studentUids.slice(start, start + 300).map(uid => db.collection("users").doc(uid));
+      (await db.getAll(...refs)).filter(doc => doc.exists).forEach(doc => students.set(doc.id, doc.data()));
+    }
+    const links = [];
+    for (const doc of guardians) {
+      const data = doc.data();
+      let email = null;
+      try { email = (await getAuth(getAdminApp()).getUser(doc.id)).email || null; } catch { email = null; }
+      for (const [studentUid, link] of Object.entries(data.students || {})) {
+        const student = students.get(studentUid);
+        links.push({
+          guardianUid: doc.id,
+          guardianName: data.fullName || "Sin nombre",
+          guardianEmail: email,
+          relation: RELATIONS.includes(link?.relation) ? link.relation : "apoderado",
+          status: link?.status === "active" ? "active" : "pending",
+          requestedAt: millis(link?.requestedAt),
+          since: millis(link?.since),
+          studentUid,
+          studentName: student?.name || "Estudiante sin perfil",
+          studentCourse: student?.courseId || null,
+        });
+      }
+    }
+    links.sort((a, b) => a.studentName.localeCompare(b.studentName, "es") || a.guardianName.localeCompare(b.guardianName, "es"));
+    return { links };
+  });
+
+  // The institution ends a guardian's link (a mistake, or the court said so).
+  const adminRemoveGuardian = onCall({ invoker: "public" }, async (request) => {
+    const requested = typeof request.data?.institutionId === "string" ? request.data.institutionId : "";
+    const staff = await requireStaff(getAdminApp, request, ["Admin"], requested || null);
+    const institutionId = requested || staff.institutionId;
+    const guardianUid = uidOf(request.data?.guardianUid);
+    const studentUid = uidOf(request.data?.studentUid);
+    if (!guardianUid || !studentUid) throw new HttpsError("invalid-argument", "Falta la persona.");
+    const guardianship = (await identityDb(getAdminApp).collection("guardianships").doc(guardianUid).get()).data();
+    if (!guardianship || guardianship.institutionId !== institutionId || !guardianship.students?.[studentUid]) {
+      throw new HttpsError("not-found", "Ese vínculo ya no existe.");
+    }
+    await unlink(getAdminApp, guardianUid, studentUid);
+    await alertAccount(getAdminApp, guardianUid, {
+      kind: "account",
+      title: "Tu institución quitó un vínculo",
+      body: "Ya no ves la información de ese estudiante en HaNet. Si es un error, habla con la institución.",
+      url: "/family",
+    });
+    console.log("adminRemoveGuardian", { institutionId, by: staff.auth.uid });
+    return { ok: true };
+  });
+
   return {
+    adminListGuardians,
+    adminRemoveGuardian,
     getMyFamily,
     createFamilyInvite,
     revokeFamilyInvite,
@@ -572,4 +640,4 @@ function build(getAdminApp) {
   };
 }
 
-module.exports = { build };
+module.exports = { build, unlinkFamily: unlink };

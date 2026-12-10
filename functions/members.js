@@ -21,6 +21,12 @@ const GRANTS = {
   CEE: ["Estudiante", "Directiva"],
 };
 const MAX_MEMBERS = 1000;
+// Roles a course change never touches, and only HNT edits.
+const PROTECTED = ["Admin", "HNT"];
+// The roster's course for teachers and staff (never moves to another year).
+const STAFF_COURSE = "Docente";
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PARALLEL = 10;
 
 function identityDb(getAdminApp) {
   return getFirestore(getAdminApp(), "hn-enrollmentdata");
@@ -34,6 +40,15 @@ function requireHnt(request) {
     throw new HttpsError("permission-denied", "Esta acción es solo para el equipo HaNet.");
   }
   return request.auth;
+}
+
+function text(value, max) {
+  return typeof value === "string" ? value.trim().replace(/\s+/g, " ").slice(0, max) : "";
+}
+
+function rutOf(value) {
+  const rut = typeof value === "string" ? value.replace(/[^0-9kK]/g, "").toUpperCase() : "";
+  return /^\d{6,8}[0-9K]$/.test(rut) ? rut : "";
 }
 
 function id(value) {
@@ -50,6 +65,54 @@ async function writeClaims(adminApp, uid, changes) {
     else next[key] = value;
   }
   await auth.setCustomUserClaims(uid, next);
+}
+
+
+// Undoes someone's link (adminUnlinkMember, and taking a row off the roster
+// or a course that leaves): the HaNet ID stays, the profile, role and course go.
+async function unlinkUser(getAdminApp, staff, uid, { alert = true } = {}) {
+  const db = identityDb(getAdminApp);
+  const userRef = db.collection("users").doc(uid);
+  const linkRef = db.collection("identityLinks").doc(uid);
+  let institutionName = null;
+
+  await db.runTransaction(async (tx) => {
+    const [user, link] = await Promise.all([tx.get(userRef), tx.get(linkRef)]);
+    if (!user.exists) {
+      throw new HttpsError("not-found", "Esa persona no está vinculada.");
+    }
+    if (!staff.hnt) {
+      if (user.data().institutionId !== staff.institutionId) {
+        throw new HttpsError("permission-denied", "Esa persona no es de tu institución.");
+      }
+      if (["Admin", "HNT"].includes(user.data().role)) {
+        throw new HttpsError("permission-denied", "A esa persona la desvincula el equipo HaNet.");
+      }
+    }
+
+    const institutionId = user.data().institutionId || link.data()?.institutionId;
+    const rut = user.data().rut || link.data()?.rut;
+    if (institutionId) {
+      const institution = await tx.get(db.collection("institutions").doc(institutionId));
+      institutionName = institution.data()?.name || null;
+    }
+    if (institutionId && rut) {
+      const personRef = db.collection("institutions").doc(institutionId).collection("roster").doc(rut);
+      const person = await tx.get(personRef);
+      if (person.exists && person.data().linkedUid === uid) {
+        tx.update(personRef, { linkedUid: FieldValue.delete(), linkedAt: FieldValue.delete() });
+      }
+    }
+    tx.delete(userRef);
+    tx.delete(linkRef);
+  });
+
+  await writeClaims(getAdminApp(), uid, { role: null, courseId: null, institutionId: null });
+  if (alert) await alertAccount(getAdminApp, uid, {
+    kind: "role",
+    title: "Tu cuenta se desvinculó",
+    body: `${institutionName ? `Tu HaNet ID ya no está vinculado a ${institutionName}` : "Tu HaNet ID ya no está vinculado a tu institución"}. Si es un error, habla con tu liceo.`,
+  });
 }
 
 function build(getAdminApp) {
@@ -78,6 +141,8 @@ function build(getAdminApp) {
       return {
         rut: data.rut,
         fullName: `${data.nombres} ${data.apellidos}`,
+        nombres: data.nombres,
+        apellidos: data.apellidos,
         curso: data.curso,
         email: data.email,
         uid: linkedUid,
@@ -93,7 +158,7 @@ function build(getAdminApp) {
       return {
         members: members
           .filter(member => member.uid)
-          .map(({ fullName, curso, uid, role }) => ({ rut: uid, fullName, curso, email: null, uid, role, blocked: false, pendingRole: null })),
+          .map(({ fullName, curso, uid, role }) => ({ rut: uid, fullName, nombres: null, apellidos: null, curso, email: null, uid, role, blocked: false, pendingRole: null })),
         truncated: roster.size >= MAX_MEMBERS,
         grants: GRANTS.CEE,
       };
@@ -229,50 +294,136 @@ function build(getAdminApp) {
       throw new HttpsError("failed-precondition", "No puedes desvincularte a ti.");
     }
 
-    const db = identityDb(getAdminApp);
-    const userRef = db.collection("users").doc(uid);
-    const linkRef = db.collection("identityLinks").doc(uid);
-    let institutionName = null;
-
-    await db.runTransaction(async (tx) => {
-      const [user, link] = await Promise.all([tx.get(userRef), tx.get(linkRef)]);
-      if (!user.exists) {
-        throw new HttpsError("not-found", "Esa persona no está vinculada.");
-      }
-      if (!staff.hnt) {
-        if (user.data().institutionId !== staff.institutionId) {
-          throw new HttpsError("permission-denied", "Esa persona no es de tu institución.");
-        }
-        if (["Admin", "HNT"].includes(user.data().role)) {
-          throw new HttpsError("permission-denied", "A esa persona la desvincula el equipo HaNet.");
-        }
-      }
-
-      const institutionId = user.data().institutionId || link.data()?.institutionId;
-      const rut = user.data().rut || link.data()?.rut;
-      if (institutionId) {
-        const institution = await tx.get(db.collection("institutions").doc(institutionId));
-        institutionName = institution.data()?.name || null;
-      }
-      if (institutionId && rut) {
-        const personRef = db.collection("institutions").doc(institutionId).collection("roster").doc(rut);
-        const person = await tx.get(personRef);
-        if (person.exists && person.data().linkedUid === uid) {
-          tx.update(personRef, { linkedUid: FieldValue.delete(), linkedAt: FieldValue.delete() });
-        }
-      }
-      tx.delete(userRef);
-      tx.delete(linkRef);
-    });
-
-    await writeClaims(getAdminApp(), uid, { role: null, courseId: null, institutionId: null });
-    await alertAccount(getAdminApp, uid, {
-      kind: "role",
-      title: "Tu cuenta se desvinculó",
-      body: `${institutionName ? `Tu HaNet ID ya no está vinculado a ${institutionName}` : "Tu HaNet ID ya no está vinculado a tu institución"}. Si es un error, habla con tu liceo.`,
-    });
+    await unlinkUser(getAdminApp, staff, uid);
     console.log("adminUnlinkMember", { by: caller.uid, uid });
     return { unlinked: true };
+  });
+
+  // Fixes one row of the roster: names, course or email. If that person
+  // already linked their HaNet ID, their profile follows (course in the token
+  // too), so changing someone's course no longer needs the database.
+  const adminUpdateRosterEntry = onCall({ invoker: "public" }, async (request) => {
+    const institutionId = id(request.data?.institutionId);
+    const staff = await requireStaff(getAdminApp, request, ["Admin"], institutionId || null);
+    const rut = rutOf(request.data?.rut);
+    if (!institutionId || !rut) throw new HttpsError("invalid-argument", "Elige a una persona de la nómina.");
+    const nombres = text(request.data?.nombres, 80);
+    const apellidos = text(request.data?.apellidos, 80);
+    const curso = text(request.data?.curso, 60);
+    const email = text(request.data?.email, 120).toLowerCase();
+    if (!nombres || !apellidos) throw new HttpsError("invalid-argument", "Faltan nombres o apellidos.");
+    if (!curso) throw new HttpsError("invalid-argument", "Falta el curso.");
+    if (!EMAIL.test(email)) throw new HttpsError("invalid-argument", "Ese correo no es válido.");
+
+    const db = identityDb(getAdminApp);
+    const ref = db.collection("institutions").doc(institutionId).collection("roster").doc(rut);
+    const row = await ref.get();
+    if (!row.exists) throw new HttpsError("not-found", "Esa persona no está en la nómina.");
+    const uid = row.data().linkedUid || null;
+    const user = uid ? await db.collection("users").doc(uid).get() : null;
+    if (!staff.hnt && user?.exists && PROTECTED.includes(user.data().role)) {
+      throw new HttpsError("permission-denied", "A esa persona la cambia el equipo HaNet.");
+    }
+
+    const courseChanged = row.data().curso !== curso;
+    await ref.update({ nombres, apellidos, curso, email, updatedAt: FieldValue.serverTimestamp() });
+    if (user?.exists) {
+      await user.ref.update({ name: `${nombres} ${apellidos}`, courseId: curso, institutionalEmail: email });
+      if (courseChanged) {
+        await writeClaims(getAdminApp(), uid, { courseId: curso });
+        await alertAccount(getAdminApp, uid, {
+          kind: "role",
+          title: "Cambió tu curso en HaNet",
+          body: `Ahora estás en ${curso}. Si no lo esperabas, habla con tu institución.`,
+        });
+      }
+    }
+    console.log("adminUpdateRosterEntry", { institutionId, linked: Boolean(user?.exists), courseChanged, by: staff.auth.uid });
+    return { rut, fullName: `${nombres} ${apellidos}`, curso, email };
+  });
+
+  // Takes someone off the roster (they left the institution). If they had
+  // linked their HaNet ID, it is unlinked first; the HaNet ID stays.
+  const adminRemoveRosterEntry = onCall({ invoker: "public" }, async (request) => {
+    const institutionId = id(request.data?.institutionId);
+    const staff = await requireStaff(getAdminApp, request, ["Admin"], institutionId || null);
+    const rut = rutOf(request.data?.rut);
+    if (!institutionId || !rut) throw new HttpsError("invalid-argument", "Elige a una persona de la nómina.");
+    const ref = identityDb(getAdminApp).collection("institutions").doc(institutionId).collection("roster").doc(rut);
+    const row = await ref.get();
+    if (!row.exists) return { removed: false };
+    const uid = row.data().linkedUid || null;
+    if (uid === staff.auth.uid) throw new HttpsError("failed-precondition", "No puedes sacarte a ti de la nómina.");
+    if (uid && (await identityDb(getAdminApp).collection("users").doc(uid).get()).exists) {
+      await unlinkUser(getAdminApp, staff, uid);
+    }
+    await ref.delete();
+    console.log("adminRemoveRosterEntry", { institutionId, linked: Boolean(uid), by: staff.auth.uid });
+    return { removed: true };
+  });
+
+  // "Pasar de año": moves whole courses at once (1° A → 2° A...), or lets a
+  // course leave (to: null, for those who finish 4° medio: off the roster and
+  // unlinked). Everything is read before writing, so 1° A → 2° A and
+  // 2° A → 3° A in the same call don't step on each other. dryRun only counts.
+  const adminPromoteCourses = onCall({ invoker: "public", timeoutSeconds: 540, memory: "512MiB" }, async (request) => {
+    const institutionId = id(request.data?.institutionId);
+    const staff = await requireStaff(getAdminApp, request, ["Admin"], institutionId || null);
+    const dryRun = request.data?.dryRun === true;
+    const raw = Array.isArray(request.data?.moves) ? request.data.moves : [];
+    const moves = new Map();
+    for (const move of raw) {
+      const from = text(move?.from, 60);
+      const to = move?.to === null ? null : text(move?.to, 60);
+      if (!from || from === STAFF_COURSE || to === STAFF_COURSE || to === "") continue;
+      if (to === from) continue;
+      moves.set(from, to);
+    }
+    if (!institutionId) throw new HttpsError("invalid-argument", "Falta la institución.");
+    if (moves.size === 0) throw new HttpsError("invalid-argument", "Elige al menos un curso que cambie.");
+
+    const db = identityDb(getAdminApp);
+    const institutionRef = db.collection("institutions").doc(institutionId);
+    if (!(await institutionRef.get()).exists) throw new HttpsError("not-found", "No encontramos esa institución.");
+    const rows = (await institutionRef.collection("roster").get()).docs.filter(doc => moves.has(doc.data().curso));
+    const linkedUids = rows.map(doc => doc.data().linkedUid).filter(Boolean);
+    const profiles = new Map();
+    for (let start = 0; start < linkedUids.length; start += 300) {
+      const chunk = linkedUids.slice(start, start + 300).map(uid => db.collection("users").doc(uid));
+      (await db.getAll(...chunk)).filter(doc => doc.exists).forEach(doc => profiles.set(doc.id, doc.data()));
+    }
+    // Staff of the HaNet team or the leadership never move with a course.
+    const movable = rows.filter(doc => {
+      const profile = profiles.get(doc.data().linkedUid);
+      return !profile || !PROTECTED.includes(profile.role);
+    });
+    const counts = { moved: 0, left: 0, linked: 0, skipped: rows.length - movable.length };
+    movable.forEach(doc => {
+      if (moves.get(doc.data().curso) === null) counts.left += 1;
+      else counts.moved += 1;
+      if (profiles.has(doc.data().linkedUid)) counts.linked += 1;
+    });
+    if (dryRun) return { dryRun: true, ...counts };
+
+    for (let start = 0; start < movable.length; start += PARALLEL) {
+      await Promise.all(movable.slice(start, start + PARALLEL).map(async (doc) => {
+        const data = doc.data();
+        const to = moves.get(data.curso);
+        const uid = profiles.has(data.linkedUid) ? data.linkedUid : null;
+        if (to === null) {
+          if (uid) await unlinkUser(getAdminApp, staff, uid);
+          await doc.ref.delete();
+          return;
+        }
+        await doc.ref.update({ curso: to, updatedAt: FieldValue.serverTimestamp() });
+        if (uid) {
+          await db.collection("users").doc(uid).update({ courseId: to });
+          await writeClaims(getAdminApp(), uid, { courseId: to });
+        }
+      }));
+    }
+    console.log("adminPromoteCourses", { institutionId, courses: moves.size, ...counts, by: staff.auth.uid });
+    return { dryRun: false, ...counts };
   });
 
   // Ties the caller's own profile to an institution. Profiles created by
@@ -295,7 +446,10 @@ function build(getAdminApp) {
     return { institutionId };
   });
 
-  return { adminListMembers, adminSetRole, adminSetPendingRole, adminSetBlocked, adminUnlinkMember, adminJoinInstitution };
+  return {
+    adminListMembers, adminSetRole, adminSetPendingRole, adminSetBlocked, adminUnlinkMember, adminJoinInstitution,
+    adminUpdateRosterEntry, adminRemoveRosterEntry, adminPromoteCourses,
+  };
 }
 
-module.exports = { build };
+module.exports = { build, unlinkUser };
