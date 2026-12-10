@@ -1,6 +1,18 @@
 {
   "releases": [
     {
+      "version": "0.21.5-beta",
+      "date": "2026-12-09",
+      "title": "",
+      "items": [
+        "En la web del celular, el Inicio, tu perfil, ClassHall, Notas y Configuraciones se deslizan suaves, igual que el Feed.",
+        "En la web, el Calendar por semana, mes y año ya se desliza hacia arriba y abajo con el dedo."
+      ],
+      "highlights": [
+        "La web del celular se desliza suave en todas las pantallas."
+      ]
+    },
+    {
       "version": "0.21.4-beta",
       "date": "2026-12-09",
       "title": "",
