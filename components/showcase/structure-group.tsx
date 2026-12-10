@@ -1,4 +1,4 @@
-import { GroupTitle, Note, Section, Stage, useOverlay } from '@/components/showcase/showcase-ui';
+import { Note, Section, Stage, useOverlay } from '@/components/showcase/showcase-ui';
 import { DeviceRow } from '@/components/settings/device-row';
 import { SettingsGroup, SettingsLinkRow, SettingsNote, SettingsToggleRow } from '@/components/settings/settings-list';
 import { TopNotice } from '@/components/system/top-notice';
@@ -37,7 +37,6 @@ export function StructureGroup() {
 
   return (
     <>
-      <GroupTitle>Estructura</GroupTitle>
 
       <Section
         title="Barra de HaNet Familias"

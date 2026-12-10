@@ -29,20 +29,19 @@ import { widgetsAvailable, widgetsShareData } from '@/services/widget-service';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type ScrollViewInstance, type ViewInstance } from 'react-native';
 import { useWide, widePageStyle } from '@/components/ui/wide-page';
 import QRCode from 'react-native-qrcode-svg';
 import Animated, { FadeIn, FadeInRight, FadeOutLeft, useReducedMotion } from 'react-native-reanimated';
 import { EASE_OUT_CUBIC } from '@/constants/motion';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FrostedScreen, withTopInset } from '@/components/ui/frosted-screen';
-import { GroupTitle, Note, OverlayContext, Section } from '@/components/showcase/showcase-ui';
+import { Note, OverlayContext, Section, SectionIndexContext, type SectionEntry } from '@/components/showcase/showcase-ui';
 import { StructureGroup } from '@/components/showcase/structure-group';
 import { GradesGroup } from '@/components/showcase/grades-group';
 import { TicketsGroup } from '@/components/showcase/tickets-group';
 import { NotificationsGroup } from '@/components/showcase/notifications-group';
 import { CalendarGroup, ToolsGroup } from '@/components/showcase/calendar-tools-group';
-import { WebGroup } from '@/components/showcase/web-group';
+import { AnniversaryGroup, WebGroup } from '@/components/showcase/web-group';
 import { OrganizeGroup } from '@/components/showcase/organize-group';
 
 // Sistema HaNet UI (Panel HNT): the app's real components with example data,
@@ -51,8 +50,34 @@ import { OrganizeGroup } from '@/components/showcase/organize-group';
 // components/showcase/; the catalog with every component is
 // components/README.md. A new shared component gets a Section here.
 
-const GROUPS = ['Feed', 'Eventos', 'Tu día', 'Estructura', 'Notas', 'Entradas', 'Notificaciones', 'Calendar', 'Herramientas', 'Organizar', 'Web', 'Base'] as const;
-type Group = (typeof GROUPS)[number];
+// One group at a time: the bar on top stays while the page scrolls, so
+// moving to another group never means scrolling back up to an index, and
+// each group lists its own sections to jump to (pedido de muxp, 2026-12-10).
+const CATEGORIES = [
+  { label: 'Fundamentos', groups: ['Base', 'Estructura', 'Web'] },
+  { label: 'Módulos', groups: ['Feed', 'Eventos', 'Tu día', 'Calendar', 'Notas', 'Entradas', 'Notificaciones', 'Herramientas', 'Aniversario', 'Organizar'] },
+] as const;
+type Group = (typeof CATEGORIES)[number]['groups'][number];
+const GROUPS: readonly Group[] = CATEGORIES.flatMap(category => category.groups);
+
+const GROUP_INFO: Record<Group, string> = {
+  Base: 'Botones, chips, selección, tokens y las pantallas de sistema.',
+  Estructura: 'Encabezados, listas, mensajes, rayas y avisos que arman cada página.',
+  Web: 'Lo que solo existe en el navegador y la vista de computador.',
+  Feed: 'Votaciones, Espacios y publicaciones.',
+  Eventos: 'Reacciones, historias, HN-QR y pasar lista.',
+  'Tu día': 'Horario, avisos de pruebas, Live Activity y widget.',
+  Calendar: 'Días, bloques y cambios de día.',
+  Notas: 'La nota tapada, el raspe y el tile de ClassHall.',
+  Entradas: 'Entradas y sus animaciones.',
+  Notificaciones: 'El resumen del Inicio y cada tipo de notificación.',
+  Herramientas: 'Las piezas de Herramientas.',
+  Aniversario: 'Las tarjetas de las alianzas.',
+  Organizar: 'Lo que usa quien organiza: avisos, grupos y destinatarios.',
+};
+
+// The group seen last, so coming back from a preview screen lands on it.
+const remembered: { group: Group } = { group: 'Base' };
 
 type PreviewMode = 'Inicio' | 'Eventos' | 'Calendario';
 
@@ -159,11 +184,6 @@ const CHECKINS: CheckInResult[] = [
 ];
 const CHECKIN_LABELS = ['Llegó', 'Repetido', 'Sin inscripción', 'Error'];
 
-/** A group of sections; it tells the screen where it starts, for the index on top. */
-function Anchor({ group, onY, children }: { group: Group; onY: (group: Group, y: number) => void; children: React.ReactNode }) {
-  return <View onLayout={event => onY(group, event.nativeEvent.layout.y)} style={styles.group}>{children}</View>;
-}
-
 /** The HN-QR with an example key: it changes every 30 seconds, like the real one. */
 function RotatingQr() {
   const [value, setValue] = useState<string | null>(null);
@@ -197,8 +217,27 @@ function RotatingQr() {
   );
 }
 
+/** The next or previous group, at the end of each one, so the page never sends you back up. */
+function PagerButton({ direction, group, onPress }: { direction: 'previous' | 'next'; group: Group; onPress: () => void }) {
+  const next = direction === 'next';
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${next ? 'Siguiente' : 'Anterior'}: ${group}`}
+      onPress={onPress}
+      style={({ pressed }) => [styles.pagerButton, next && styles.pagerNext, pressed && AppPressed]}
+    >
+      {!next && <CustomIcon name="chevron-left" size={18} color={AppColors.textSecondary} />}
+      <View style={[styles.pagerCopy, next && styles.pagerCopyNext]}>
+        <ThemedText style={styles.pagerLabel}>{next ? 'Siguiente' : 'Anterior'}</ThemedText>
+        <ThemedText style={styles.pagerGroup} numberOfLines={1}>{group}</ThemedText>
+      </View>
+      {next && <CustomIcon name="chevron-right" size={18} color={AppColors.textSecondary} />}
+    </Pressable>
+  );
+}
+
 export default function UiShowcaseScreen() {
-  const insets = useSafeAreaInsets();
   const wide = useWide();
   const router = useRouter();
   const reducedMotion = useReducedMotion();
@@ -228,7 +267,13 @@ export default function UiShowcaseScreen() {
   const [notice, setNotice] = useState<{ key: string; text: string } | null>(null);
   const stopActivity = useRef<(() => void) | null>(null);
   const scrollRef = useRef<ScrollViewInstance>(null);
-  const groupY = useRef<Partial<Record<Group, number>>>({});
+  const stripRef = useRef<ScrollViewInstance>(null);
+  const chipX = useRef<Partial<Record<Group, number>>>({});
+  const groupRef = useRef<ViewInstance>(null);
+  const groupTop = useRef(0);
+  const barHeight = useRef(0);
+  const [group, setGroup] = useState<Group>(remembered.group);
+  const [sections, setSections] = useState<SectionEntry[]>([]);
   const [scratching, setScratching] = useState(false);
   const [overlay, setOverlay] = useState<React.ReactNode>(null);
   const overlayTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -238,11 +283,38 @@ export default function UiShowcaseScreen() {
     if (node) overlayTimer.current = setTimeout(() => setOverlay(null), ms);
   }, []);
   useEffect(() => () => { if (overlayTimer.current) clearTimeout(overlayTimer.current); }, []);
-  const recordGroup = useCallback((group: Group, y: number) => { groupY.current[group] = y; }, []);
-  const jump = (group: Group) => {
-    const y = groupY.current[group];
-    if (y !== undefined) scrollRef.current?.scrollTo({ y: Math.max(0, y - insets.top - AppSpacing.md), animated: !reducedMotion });
+  // Sections register in render order, which is the order on screen.
+  const registerSection = useCallback((entry: SectionEntry) => {
+    setSections(list => [...list, entry]);
+    return () => setSections(list => list.filter(item => item !== entry));
+  }, []);
+  const choose = (next: Group) => {
+    if (next === group) {
+      // Like a tab bar: the group already open goes back to its top.
+      scrollRef.current?.scrollTo({ y: 0, animated: !reducedMotion });
+      return;
+    }
+    setGroup(next);
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+    if (Platform.OS !== 'web') void Haptics.selectionAsync();
   };
+  const jumpTo = (entry: SectionEntry) => {
+    const node = entry.ref.current;
+    const parent = groupRef.current;
+    if (!node || !parent) return;
+    node.measureLayout(parent, (_x: number, y: number) => {
+      scrollRef.current?.scrollTo({ y: Math.max(0, groupTop.current + y - barHeight.current - AppSpacing.md), animated: !reducedMotion });
+    }, () => {});
+  };
+  // Keeps the chosen chip in view in the bar.
+  useEffect(() => {
+    remembered.group = group;
+    const x = chipX.current[group];
+    if (x !== undefined) stripRef.current?.scrollTo({ x: Math.max(0, x - AppSpacing.xxl), animated: !reducedMotion });
+  }, [group, reducedMotion]);
+  const position = GROUPS.indexOf(group);
+  const previous = position > 0 ? GROUPS[position - 1] : null;
+  const following = position < GROUPS.length - 1 ? GROUPS[position + 1] : null;
 
   useEffect(() => {
     let active = true;
@@ -305,34 +377,75 @@ export default function UiShowcaseScreen() {
     }
   };
 
+  const strip = CATEGORIES.map((category, index) => (
+    <React.Fragment key={category.label}>
+      {index > 0 && <View style={styles.stripDivider} />}
+      <ThemedText style={styles.stripLabel}>{category.label}</ThemedText>
+      {category.groups.map(item => (
+        <View key={item} onLayout={event => { chipX.current[item] = event.nativeEvent.layout.x; }}>
+          <HanetChip label={item} compact selected={item === group} accessibilityRole="tab" onPress={() => choose(item)} />
+        </View>
+      ))}
+    </React.Fragment>
+  ));
+
   const entering = reducedMotion ? undefined : FadeInRight.duration(220).easing(EASE_OUT_CUBIC);
   const exiting = reducedMotion ? undefined : FadeOutLeft.duration(130).easing(EASE_OUT_CUBIC);
   return (
     <OverlayContext.Provider value={showOverlay}>
-    <FrostedScreen style={styles.container}>
-      <ScrollView ref={scrollRef} scrollEnabled={!scratching} contentContainerStyle={withTopInset([styles.content, widePageStyle(wide, 'reading')], insets.top)} showsVerticalScrollIndicator={false}>
-        <View style={styles.header}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Volver al Panel HNT"
-            onPress={() => router.back()}
-            style={({ pressed }) => [styles.backButton, pressed && AppPressed]}
-          >
-            <CustomIcon name="chevron-left" size={20} color={AppColors.controlOnActive} />
-          </Pressable>
-          <View style={styles.headerCopy}>
-            <ThemedText accessibilityRole="header" style={styles.title}>Sistema HaNet UI</ThemedText>
-            <ThemedText style={styles.subtitle}>Componentes reales con datos de ejemplo</ThemedText>
+    <FrostedScreen
+      style={styles.container}
+      header={
+        <View style={[styles.bar, widePageStyle(wide, 'reading')]}>
+          <View style={[styles.header, wide && styles.flush]}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Volver al Panel HNT"
+              onPress={() => router.back()}
+              style={({ pressed }) => [styles.backButton, pressed && AppPressed]}
+            >
+              <CustomIcon name="chevron-left" size={20} color={AppColors.controlOnActive} />
+            </Pressable>
+            <View style={styles.headerCopy}>
+              <ThemedText accessibilityRole="header" style={styles.title}>Sistema HaNet UI</ThemedText>
+              <ThemedText style={styles.subtitle}>Componentes reales con datos de ejemplo</ThemedText>
+            </View>
           </View>
+          {wide ? (
+            // On a computer the whole bar fits: it wraps instead of scrolling sideways.
+            <View style={[styles.strip, styles.stripWrap, styles.flush]} accessibilityRole="tablist" accessibilityLabel="Grupos">{strip}</View>
+          ) : (
+            <ScrollView
+              ref={stripRef}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.strip}
+              accessibilityRole="tablist"
+              accessibilityLabel="Grupos"
+            >
+              {strip}
+            </ScrollView>
+          )}
+        </View>
+      }
+    >
+      {top => {
+        barHeight.current = top;
+        return (<>
+      <ScrollView ref={scrollRef} scrollEnabled={!scratching} contentContainerStyle={withTopInset([styles.content, widePageStyle(wide, 'reading')], top)} showsVerticalScrollIndicator={false}>
+        <SectionIndexContext.Provider value={registerSection}>
+        <View key={group} ref={groupRef} onLayout={event => { groupTop.current = event.nativeEvent.layout.y; }} style={styles.group}>
+        <View style={styles.groupHead}>
+          <ThemedText accessibilityRole="header" style={styles.groupTitle}>{group}</ThemedText>
+          <ThemedText style={styles.groupDescription}>{GROUP_INFO[group]}</ThemedText>
+          {sections.length > 1 && (
+            <View style={styles.chipWrap} accessibilityLabel="Ir a una sección">
+              {sections.map((entry, index) => <HanetChip key={`${index}-${entry.title}`} label={entry.title} compact onPress={() => jumpTo(entry)} />)}
+            </View>
+          )}
         </View>
 
-        <View style={styles.index} accessibilityRole="menu" accessibilityLabel="Ir a un grupo">
-          {GROUPS.map(group => <HanetChip key={group} label={group} compact onPress={() => jump(group)} />)}
-        </View>
-
-        <Anchor group="Feed" onY={recordGroup}>
-        <GroupTitle>Feed</GroupTitle>
-
+        {group === 'Feed' && <>
         <Section title="Votación anónima" description="Elige una opción y vota. Con resultados “al cierre” nadie ve los conteos hasta que termina.">
           <View style={styles.chipWrap}>
             <HanetChip label="Resultados en vivo" selected={pollResults === 'live'} onPress={() => setPollResults('live')} />
@@ -375,11 +488,9 @@ export default function UiShowcaseScreen() {
           </View>
           <Note>{notice?.key === 'post' ? notice.text : null}</Note>
         </Section>
-        </Anchor>
+        </>}
 
-        <Anchor group="Eventos" onY={recordGroup}>
-        <GroupTitle>Eventos</GroupTitle>
-
+        {group === 'Eventos' && <>
         <Section title="Reacciones" description="Las mismas del Feed. Toca una para sumarte o quitarte, o abre la lista con el botón de la carita.">
           <View style={styles.reactionRow}>
             <ReactionChips reactions={reactions} open={pickerOpen} onToggleOpen={() => setPickerOpen(open => !open)} onReact={react} />
@@ -407,11 +518,9 @@ export default function UiShowcaseScreen() {
           </View>
           <CheckInResultCard result={CHECKINS[checkin]} />
         </Section>
-        </Anchor>
+        </>}
 
-        <Anchor group="Tu día" onY={recordGroup}>
-        <GroupTitle>Tu día</GroupTitle>
-
+        {group === 'Tu día' && <>
         <Section title="Horario: ahora y después" description="La tarjeta de arriba del Horario, con la clase en curso y la siguiente.">
           <NowNextCard current={BLOCKS[0]} next={BLOCKS[1]} />
           <HanetButton label="Abrir mi horario" variant="surface" onPress={() => router.push('/schedule')} icon={<CustomIcon name="calendar" size={20} />} />
@@ -439,20 +548,19 @@ export default function UiShowcaseScreen() {
                 ? null
                 : 'Esta build no llega a su App Group, así que el widget no se actualiza y la Live Activity sale vacía. Fírmala con un certificado que tenga App Groups.'}</Note>
         </Section>
-        </Anchor>
+        </>}
 
-        <Anchor group="Estructura" onY={recordGroup}><StructureGroup /></Anchor>
-        <Anchor group="Notas" onY={recordGroup}><GradesGroup onScratching={setScratching} /></Anchor>
-        <Anchor group="Entradas" onY={recordGroup}><TicketsGroup /></Anchor>
-        <Anchor group="Notificaciones" onY={recordGroup}><NotificationsGroup /></Anchor>
-        <Anchor group="Calendar" onY={recordGroup}><CalendarGroup /></Anchor>
-        <Anchor group="Herramientas" onY={recordGroup}><ToolsGroup /></Anchor>
-        <Anchor group="Organizar" onY={recordGroup}><OrganizeGroup /></Anchor>
-        <Anchor group="Web" onY={recordGroup}><WebGroup /></Anchor>
+        {group === 'Estructura' && <StructureGroup />}
+        {group === 'Notas' && <GradesGroup onScratching={setScratching} />}
+        {group === 'Entradas' && <TicketsGroup />}
+        {group === 'Notificaciones' && <NotificationsGroup />}
+        {group === 'Calendar' && <CalendarGroup />}
+        {group === 'Herramientas' && <ToolsGroup />}
+        {group === 'Aniversario' && <AnniversaryGroup />}
+        {group === 'Organizar' && <OrganizeGroup />}
+        {group === 'Web' && <WebGroup />}
 
-        <Anchor group="Base" onY={recordGroup}>
-        <GroupTitle>Base</GroupTitle>
-
+        {group === 'Base' && <>
         <Section title="Acciones" description="Botones largos, con radio completo y variantes del tema.">
           <View style={styles.buttonStack}>
             <HanetButton label="Acción principal" variant="primary" onPress={() => setDisabled(false)} icon={<CustomIcon name="check-circle" size={20} />} style={styles.fullButton} />
@@ -559,7 +667,14 @@ export default function UiShowcaseScreen() {
             <View style={[styles.swatch, { backgroundColor: AppColors.accent }]}><ThemedText style={[styles.swatchText, styles.swatchTextDark]}>Accent</ThemedText></View>
           </View>
         </Section>
-        </Anchor>
+        </>}
+
+        <View style={styles.pager}>
+          {previous ? <PagerButton direction="previous" group={previous} onPress={() => choose(previous)} /> : <View style={styles.pagerSpacer} />}
+          {following ? <PagerButton direction="next" group={following} onPress={() => choose(following)} /> : <View style={styles.pagerSpacer} />}
+        </View>
+        </View>
+        </SectionIndexContext.Provider>
       </ScrollView>
 
       <StoryShareSheet item={story} onClose={() => setStory(null)} />
@@ -582,6 +697,8 @@ export default function UiShowcaseScreen() {
         </Animated.View>
       )}
       {overlay}
+        </>);
+      }}
     </FrostedScreen>
     </OverlayContext.Provider>
   );
@@ -593,14 +710,31 @@ const styles = StyleSheet.create({
     zIndex: 100,
   },
   container: { flex: 1, backgroundColor: AppColors.canvas },
-  content: { padding: AppSpacing.lg, paddingBottom: 150, gap: AppSpacing.xxl },
-  header: { flexDirection: 'row', alignItems: 'center', gap: AppSpacing.md, paddingTop: AppSpacing.sm },
+  content: { padding: AppSpacing.lg, paddingBottom: 150 },
+  bar: { paddingBottom: AppSpacing.sm, gap: AppSpacing.sm },
+  header: { flexDirection: 'row', alignItems: 'center', gap: AppSpacing.md, paddingTop: AppSpacing.sm, paddingHorizontal: AppSpacing.lg },
+  strip: { flexDirection: 'row', alignItems: 'center', gap: AppSpacing.sm, paddingHorizontal: AppSpacing.lg },
+  // On a computer the page's own gutter already pads the bar.
+  flush: { paddingHorizontal: 0 },
+  stripWrap: { flexWrap: 'wrap', rowGap: AppSpacing.sm },
+  stripLabel: { color: AppColors.textSecondary, fontFamily: 'DMSans_500Medium', fontSize: 12, lineHeight: 16 },
+  stripDivider: { width: StyleSheet.hairlineWidth, height: 20, marginHorizontal: AppSpacing.xs, backgroundColor: AppColors.separator },
+  groupHead: { gap: AppSpacing.sm },
+  groupTitle: { color: AppColors.textPrimary, fontFamily: 'DMSans_700Bold', fontSize: 24, lineHeight: 30, letterSpacing: -0.5 },
+  groupDescription: { color: AppColors.textSecondary, fontFamily: 'DMSans_400Regular', fontSize: 14, lineHeight: 20, marginBottom: AppSpacing.xs },
+  pager: { flexDirection: 'row', gap: AppSpacing.sm, marginTop: AppSpacing.md },
+  pagerSpacer: { flex: 1 },
+  pagerButton: { flex: 1, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: AppSpacing.sm, paddingHorizontal: AppSpacing.lg, borderRadius: AppRadii.pill, borderCurve: 'continuous', backgroundColor: AppColors.surface },
+  pagerNext: { justifyContent: 'flex-end' },
+  pagerCopy: { flexShrink: 1 },
+  pagerCopyNext: { alignItems: 'flex-end' },
+  pagerLabel: { color: AppColors.textSecondary, fontFamily: 'DMSans_500Medium', fontSize: 12, lineHeight: 16 },
+  pagerGroup: { color: AppColors.textPrimary, fontFamily: 'DMSans_700Bold', fontSize: 16, lineHeight: 21 },
   backButton: { width: 44, height: 44, borderRadius: AppRadii.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: AppColors.controlActive },
   headerCopy: { flex: 1 },
-  title: { color: AppColors.textPrimary, fontFamily: 'DMSans_700Bold', fontSize: 28, lineHeight: 34, letterSpacing: -0.7 },
+  title: { color: AppColors.textPrimary, fontFamily: 'DMSans_700Bold', fontSize: 22, lineHeight: 28, letterSpacing: -0.5 },
   subtitle: { color: AppColors.textSecondary, fontFamily: 'DMSans_500Medium', fontSize: 14, lineHeight: 20 },
   group: { gap: AppSpacing.xxl },
-  index: { flexDirection: 'row', flexWrap: 'wrap', gap: AppSpacing.sm },
   card: { gap: AppSpacing.md, paddingVertical: AppSpacing.lg, borderRadius: AppRadii.lg, borderCurve: 'continuous', backgroundColor: AppColors.surface },
   cardTitle: { paddingHorizontal: AppSpacing.lg, color: AppColors.textPrimary, fontFamily: 'DMSans_700Bold', fontSize: 17, lineHeight: 23 },
   // The feed's components keep their own side margins; here they sit flush.

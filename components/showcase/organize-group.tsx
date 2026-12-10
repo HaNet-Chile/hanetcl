@@ -2,7 +2,7 @@ import { CreateMenu, CreatePill, ScanPill } from '@/components/organize/organize
 import { OrganizeHeaderButton } from '@/components/organize/organize-entry';
 import { NoticePreview, SentNoticeRow, StudentPicker } from '@/components/organize/notice-ui';
 import { ArrivalCounter, OrganizedEventRow, TodayEventCard } from '@/components/organize/organize-ui';
-import { GroupTitle, Section, Stage, showcaseStyles } from '@/components/showcase/showcase-ui';
+import { Section, Stage, showcaseStyles } from '@/components/showcase/showcase-ui';
 import { HanetChip } from '@/components/ui/hanet-chip';
 import { AppColors, AppRadii } from '@/constants/design-tokens';
 import type { HnEvent } from '@/services/events-service';
@@ -67,7 +67,6 @@ export function OrganizeGroup() {
 
   return (
     <>
-      <GroupTitle>Organizar</GroupTitle>
 
       <Section
         title="Llegaron X de Y"

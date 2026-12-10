@@ -1,4 +1,4 @@
-import { GroupTitle, Section, Stage } from '@/components/showcase/showcase-ui';
+import { Section, Stage } from '@/components/showcase/showcase-ui';
 import { DEMO_EVENT } from '@/components/showcase/ticket-demo';
 import { ScreenshotWarning } from '@/components/system/screenshot-guard';
 import { ThemedText } from '@/components/themed-text';
@@ -62,7 +62,6 @@ export function TicketsGroup() {
   const [warning, setWarning] = useState(false);
   return (
     <>
-      <GroupTitle>Entradas</GroupTitle>
       <Section
         title="Entrada"
         description="Variante A (talón oscuro): la información a la izquierda sobre una luz suave del color de la portada y el QR en el talón. Sin cuenta regresiva: el código cambia solo cada 30 s. Normal y grande (la del detalle)."
