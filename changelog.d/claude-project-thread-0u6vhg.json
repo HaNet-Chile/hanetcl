@@ -1,8 +1,0 @@
-{
-  "bump": "patch",
-  "title": "",
-  "items": [
-    "Sistema HaNet UI se ordena por grupos: la barra de grupos queda fija arriba, cada grupo muestra sus secciones para saltar directo y termina con Anterior y Siguiente."
-  ],
-  "highlights": []
-}
